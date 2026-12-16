@@ -43,7 +43,7 @@ def findings(result: dict) -> list[Finding]:
         ),
         Finding(
             "Largest source of fleet loss uncertainty",
-            f"{driver.replace('_', ' ')} moves expected loss by {spread[driver]:,.0f} CAD across its grid",
+            f"{driver.replace('_', ' ').replace('pc', 'collision probability')} moves expected loss by {spread[driver]:,.0f} CAD across its grid",
             "watch",
             "The range reflects the grids chosen, not a fitted uncertainty.",
             "Justify each grid with external evidence.",
@@ -60,7 +60,7 @@ def write_memo(result: dict, path: Path) -> Path:
         realism["rating"],
     )
     sections = {
-        "Question": f"{label}How likely is the closest screened encounter, is the uncertainty behind "
+        "Question": f"{label}What is the highest single-encounter collision probability found, is the uncertainty behind "
         "it realistic, and what loss would an illustrative fleet carry?",
         "Data": f"{result['source']}. Run generated {result['generated']}; screening epoch "
         f"{result['epoch']}. {counts['objects']} objects, {counts['events']} events, "
