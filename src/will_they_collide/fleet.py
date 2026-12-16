@@ -29,6 +29,8 @@ def make_fleet(
 
 
 def check(fleet: pd.DataFrame) -> None:
+    if fleet.sat_id.duplicated().any():  # duplicates would share one random stream
+        raise ValueError("sat_id must be unique")
     if fleet.currency.nunique() != 1:
         raise ValueError("fleet must be in a single currency")
     shares = fleet[["annual_pc", "loss_share"]]

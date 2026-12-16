@@ -60,15 +60,20 @@ def distribution(losses: np.ndarray) -> list[dict]:
     return [{"loss": float(v), "share": float(c / len(losses))} for v, c in zip(values, counts)]
 
 
-def insurance(draws: int) -> dict:
-    fleet = make_fleet(BASE["fleet_size"], BASE["insured_value"], BASE["loss_share"], BASE["annual_pc"])
-    stressed = stress_band(fleet, STRESS_BAND, STRESS_MULTIPLIER)
-    losses = {"base": simulate_losses(fleet, draws), "stress": simulate_losses(stressed, draws)}
+def insurance(draws: int, config: dict | None = None, multiplier: float = STRESS_MULTIPLIER) -> dict:
+    """Base, stress and sensitivity from one configuration, including dependence and seed."""
+    config = dict(BASE if config is None else config)
+    fleet = make_fleet(*(config[k] for k in ("fleet_size", "insured_value", "loss_share", "annual_pc")))
+    stressed = stress_band(fleet, STRESS_BAND, multiplier)
+    losses = {
+        name: simulate_losses(book, draws, seed=config["seed"], rho=config["rho"])
+        for name, book in (("base", fleet), ("stress", stressed))
+    }
     return {
-        "assumptions": BASE | {"stress_band": STRESS_BAND, "multiplier": STRESS_MULTIPLIER},
+        "assumptions": config | {"stress_band": STRESS_BAND, "multiplier": multiplier},
         **{name: summarise(x) for name, x in losses.items()},
         "distribution": {name: distribution(x) for name, x in losses.items()},
-        "sensitivity": {k: t.to_dict("records") for k, t in sensitivity(draws=draws).items()},
+        "sensitivity": {k: t.to_dict("records") for k, t in sensitivity(config, draws).items()},
     }
 
 

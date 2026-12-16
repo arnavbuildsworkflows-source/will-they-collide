@@ -12,6 +12,7 @@ BASE = {
     "loss_share": 0.7,
     "annual_pc": 0.002,
     "rho": 0.0,
+    "seed": 20261215,
 }
 GRIDS = {
     "fleet_size": [10, 40, 100],
@@ -24,7 +25,7 @@ GRIDS = {
 
 def run(assumptions: dict, draws: int) -> dict:
     fleet = make_fleet(*(assumptions[k] for k in ("fleet_size", "insured_value", "loss_share", "annual_pc")))
-    return summarise(simulate_losses(fleet, draws, rho=assumptions["rho"]))
+    return summarise(simulate_losses(fleet, draws, seed=assumptions["seed"], rho=assumptions["rho"]))
 
 
 def sensitivity(base: dict = BASE, draws: int = 200_000) -> dict[str, pd.DataFrame]:
