@@ -77,6 +77,21 @@ def insurance(draws: int, config: dict | None = None, multiplier: float = STRESS
     }
 
 
+def event_list(events: pd.DataFrame, scored: pd.DataFrame) -> list[dict]:
+    """Every screened event, most probable first; unavailable ones keep their reason."""
+    table = events.join(scored).sort_values("pc_2d", ascending=False, kind="stable", na_position="last")
+    return [
+        {
+            "primary_id": int(e.id1), "secondary_id": int(e.id2),
+            "tca": e.tca.strftime("%Y-%m-%dT%H:%M:%S.%fZ"), "miss_km": float(e.miss_km),
+            "rel_speed_kms": float(e.rel_speed_kms), "at_endpoint": bool(e.at_endpoint),
+            "pc_2d": None if pd.isna(e.pc_2d) else float(e.pc_2d),
+            "reason": None if pd.isna(e.reason) else e.reason,
+        }
+        for e in table.itertuples()
+    ]
+
+
 def analyse(
     elements: pd.DataFrame, history: pd.DataFrame, start: pd.Timestamp, duration_s: float,
     mc_draws: int = DRAWS, loss_draws: int = 200_000,
@@ -113,6 +128,7 @@ def analyse(
             "train_cases": len(train), "test_cases": len(test), "unscored_cases": realism.unscored,
         },
         "split_cut": cut.isoformat(),
+        "events": event_list(events, scored),
         "epoch": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "objects": objects,
         "event": {

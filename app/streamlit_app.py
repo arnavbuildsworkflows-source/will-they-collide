@@ -31,6 +31,28 @@ def close_up(event: dict) -> None:
     st.plotly_chart(figure)
 
 
+def event_explorer(result: dict) -> None:
+    """Numbers for any screened event; tracks are saved for the featured one only."""
+    events = result.get("events")
+    if not events:
+        return
+
+    def label(i: int) -> str:
+        e = events[i]
+        return f"{e['primary_id']} / {e['secondary_id']} at {e['tca']}" + (" (featured)" if i == 0 else "")
+
+    st.subheader("Screened events")
+    chosen = events[st.selectbox("Event", range(len(events)), format_func=label)]
+    one, two, three = st.columns(3)
+    one.metric("Nominal miss (km)", f"{chosen['miss_km']:.3f}")
+    two.metric("Speed (km/s)", f"{chosen['rel_speed_kms']:.2f}")
+    three.metric("Probability", "unavailable" if chosen["pc_2d"] is None else f"{chosen['pc_2d']:.2e}")
+    if chosen["reason"]:
+        st.warning(f"No probability for this event: {chosen['reason']}. This does not mean zero risk.")
+    if chosen["at_endpoint"]:
+        st.warning("Closest point is at a screening-window endpoint, so it may not be the closest approach.")
+
+
 def event_view(result: dict) -> None:
     event, mc = result["event"], result["event"]["mc"]
     st.subheader(f"{event['primary']} and {event['secondary']}")
@@ -78,6 +100,9 @@ def realism_view(result: dict) -> None:
     if realism.get("by_bin"):
         st.dataframe(pd.DataFrame(realism["by_bin"]), hide_index=True)
     d2 = sorted(realism["d2_sample"])
+    if not d2:
+        st.info("No held-out case could be scored, so there is no realism plot.")
+        return
     theory = chi2.ppf((np.arange(len(d2)) + 0.5) / len(d2), 3)
     figure = go.Figure()
     figure.add_scatter(x=theory, y=d2, mode="markers", name="held-out")
@@ -116,6 +141,7 @@ def main() -> None:
         st.warning("SYNTHETIC demonstration data. These are not real satellites or findings.")
     st.caption(f"Source: {result['source']}. Generated {result['generated']}.")
     event_view(result)
+    event_explorer(result)
     realism_view(result)
     fleet_view(result)
 
