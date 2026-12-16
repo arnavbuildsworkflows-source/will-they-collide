@@ -26,11 +26,14 @@ def build(
     out: Path, demo: bool, web: Path = ROOT / "web",
     mc_draws: int = DRAWS, loss_draws: int = 200_000,
 ) -> tuple[dict, dict[str, Path]]:
+    folder = out / ("demo" if demo else "production")
+    scene = (folder if demo else web) / "scene3_orbit.json"
+    # withdraw earlier outputs first, so a failed rebuild cannot pass off stale ones as current
+    for path in (folder / "result.json", folder / "memo.pdf", scene):
+        path.unlink(missing_ok=True)
     release = release_version(ROOT, demo)
     result = run(out, demo, mc_draws=mc_draws, loss_draws=loss_draws)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-    folder = out / result["mode"]
-    scene = (folder if demo else web) / "scene3_orbit.json"
     return result, {
         "result": folder / "result.json",
         "scene": export(result, scene, commit, release),
