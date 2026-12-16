@@ -1,0 +1,24 @@
+"""Rebuild every output from a single run."""
+
+import subprocess
+from pathlib import Path
+
+from will_they_collide.crosscheck import DRAWS
+from will_they_collide.export import export
+from will_they_collide.memo import write_memo
+from will_they_collide.pipeline import ROOT, run
+
+
+def build(
+    out: Path, demo: bool, web: Path = ROOT / "web",
+    mc_draws: int = DRAWS, loss_draws: int = 200_000,
+) -> tuple[dict, dict[str, Path]]:
+    result = run(out, demo, mc_draws=mc_draws, loss_draws=loss_draws)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    folder = out / result["mode"]
+    scene = (folder if demo else web) / "scene3_orbit.json"
+    return result, {
+        "result": folder / "result.json",
+        "scene": export(result, scene, commit),
+        "memo": write_memo(result, folder / "memo.pdf"),
+    }

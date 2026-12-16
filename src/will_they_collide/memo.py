@@ -1,0 +1,76 @@
+"""Two-page validation memo generated from the internal result."""
+
+from pathlib import Path
+
+from riskcore.report import Finding, Scorecard, TestResult, render_memo
+
+
+def findings(result: dict) -> list[Finding]:
+    event, realism, insurance = result["event"], result["realism"], result["insurance"]
+    base, stress, mc = insurance["base"], insurance["stress"], event["mc"]
+    spread = {
+        name: max(r["el"] for r in rows) - min(r["el"] for r in rows)
+        for name, rows in insurance["sensitivity"].items()
+    }
+    driver = max(spread, key=spread.get)
+    agreement = {True: "pass", False: "fail", None: "unavailable"}[event["mc_agrees"]]
+    return [
+        Finding(
+            "Covariance realism (held out)",
+            f"{realism['share']:.1%} inside the 95% bound, n={realism['n']}",
+            realism["verdict"],
+            "The newer element set is a proxy for truth and overlapping leads are dependent, so the "
+            "effective sample is smaller than n.",
+            "Compare with independent precise ephemerides.",
+        ),
+        Finding(
+            "Simulation cross-check of the 2D integral",
+            f"objects {event['primary_id']} and {event['secondary_id']}: Pc {event['pc_2d']:.2e}, "
+            f"simulated {event['pc_mc']:.2e}, 99% interval {mc['low']:.2e} to {mc['high']:.2e}, "
+            f"{mc['draws']:,} draws",
+            agreement,
+            "Samples the same projected Gaussian, so it cannot detect errors in geometry or covariance.",
+            "Keep the separate geometry tests and the realism test.",
+        ),
+        Finding(
+            "Fleet loss tail (illustrative)",
+            f"expected {base['el']:,.0f}, 99.5% {base['var995']:,.0f} CAD; stressed "
+            f"{stress['el']:,.0f} and {stress['var995']:,.0f}",
+            "watch",
+            "Annual probability, values, loss share and dependence are assumed; the quantile is "
+            "discrete and can stay flat under stress.",
+            "Obtain an accepted annual hazard model and policy data before any use.",
+        ),
+        Finding(
+            "Largest source of fleet loss uncertainty",
+            f"{driver.replace('_', ' ')} moves expected loss by {spread[driver]:,.0f} CAD across its grid",
+            "watch",
+            "The range reflects the grids chosen, not a fitted uncertainty.",
+            "Justify each grid with external evidence.",
+        ),
+    ]
+
+
+def write_memo(result: dict, path: Path) -> Path:
+    realism, counts = result["realism"], result["counts"]
+    label = "SYNTHETIC DEMONSTRATION. " if result["mode"] == "demo" else ""
+    card = Scorecard(
+        "SGP4 residual covariance",
+        [TestResult("coverage_95", realism["share"], None, "|share-0.95|<=0.03", realism["verdict"])],
+        realism["rating"],
+    )
+    sections = {
+        "Question": f"{label}How likely is the closest screened encounter, is the uncertainty behind "
+        "it realistic, and what loss would an illustrative fleet carry?",
+        "Data": f"{result['source']}. Run generated {result['generated']}; screening epoch "
+        f"{result['epoch']}. {counts['objects']} objects, {counts['events']} events, "
+        f"{counts['train_cases']} training and {counts['test_cases']} held-out residual cases.",
+        "Method": "SGP4 (TEME), screening to 5 km, residual covariance by forecast lead from the "
+        "training period only, chi-square(3) coverage on later cases, 2D encounter-plane integral "
+        "with 10 m combined radius, fixed-budget Monte Carlo check, one-factor fleet loss simulation.",
+        "Assumptions and limitations": "Independent object errors, straight relative motion, no "
+        "manoeuvre planning. A per-encounter probability is not an annual probability. Insurance "
+        "figures are not observed pricing.",
+        "Thresholds": "Coverage within 3 points of 95% passes, up to 8 watches, beyond fails.",
+    }
+    return render_memo("Will they collide? Validation memo", [card], findings(result), sections, path)
