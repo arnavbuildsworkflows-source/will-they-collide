@@ -1,8 +1,12 @@
 """Match screened events against a dated SOCRATES report."""
 
+import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from scipy.optimize import linear_sum_assignment
 
 
 @dataclass(frozen=True)
@@ -15,7 +19,23 @@ class Benchmark:
 def _keyed(events: pd.DataFrame) -> pd.DataFrame:
     """Add an unordered pair key; the rows keep their own object order and fields."""
     ids = events[["id1", "id2"]]
-    return events.assign(low=ids.min(axis=1), high=ids.max(axis=1)).reset_index(drop=True)
+    keyed = events.assign(low=ids.min(axis=1), high=ids.max(axis=1))
+    order = ["low", "high", "tca", "miss_km", "rel_speed_kms", "id1"]
+    return keyed.sort_values(order, kind="stable").reset_index(drop=True)
+
+
+def _assign(candidates: pd.DataFrame, tolerance_s: float) -> pd.DataFrame:
+    """Largest one-to-one matching for one pair; least total time error among those."""
+    errors = candidates.pivot(index="index", columns="index_ref", values="dt_s").abs().to_numpy()
+    rows, columns = candidates["index"].unique(), candidates["index_ref"].unique()
+    rows.sort()
+    columns.sort()
+    # one infeasible assignment costs more than any number of feasible ones
+    penalty = (min(errors.shape) + 1) * tolerance_s + 1
+    i, j = linear_sum_assignment(np.where(errors <= tolerance_s, errors, penalty))
+    keep = errors[i, j] <= tolerance_s
+    chosen = pd.MultiIndex.from_arrays([rows[i[keep]], columns[j[keep]]])
+    return candidates[pd.MultiIndex.from_frame(candidates[["index", "index_ref"]]).isin(chosen)]
 
 
 def match(ours: pd.DataFrame, reference: pd.DataFrame, tolerance_s: float = 10.0) -> Benchmark:
@@ -27,8 +47,8 @@ def match(ours: pd.DataFrame, reference: pd.DataFrame, tolerance_s: float = 10.0
     left = ours.rename(columns={"id1": "id1_ours", "id2": "id2_ours"}).reset_index()
     pairs = left.merge(reference.reset_index(), on=["low", "high"], suffixes=("", "_ref"))
     pairs["dt_s"] = (pairs.tca - pairs.tca_ref).dt.total_seconds()
-    pairs = pairs[pairs.dt_s.abs() <= tolerance_s].sort_values("dt_s", key=abs, kind="stable")
-    pairs = pairs.drop_duplicates("index").drop_duplicates("index_ref")
+    chosen = [_assign(group, tolerance_s) for _, group in pairs.groupby(["low", "high"])]
+    pairs = pd.concat(chosen) if chosen else pairs
     pairs["d_miss_km"] = pairs.miss_km - pairs.miss_km_ref
     pairs["d_speed_kms"] = pairs.rel_speed_kms - pairs.rel_speed_kms_ref
     return Benchmark(
@@ -49,6 +69,10 @@ def same_elements(report: pd.DataFrame, epochs: pd.Series, tolerance_s: float = 
         theirs = report.tca - pd.to_timedelta(report[f"dse{k}"], unit="D")
         agree &= (theirs - report[f"id{k}"].map(epochs)).dt.total_seconds().abs() <= tolerance_s
     return agree
+
+
+def input_hashes(paths) -> dict[str, str]:
+    return {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}
 
 
 def read_socrates(path) -> pd.DataFrame:
