@@ -99,6 +99,7 @@ def analyse(
     check = simulate(miss, cov, model.radius_km, draws=mc_draws)
     by_id = elements.set_index("NORAD_CAT_ID", drop=False)
     primary, secondary = by_id.loc[event.id1], by_id.loc[event.id2]
+    nominal = plane.axes @ (table.loc[top, "r2"] - table.loc[top, "r1"])
     objects = scene_objects(elements, start, [event.id1, event.id2])
     return {
         "counts": {
@@ -120,11 +121,17 @@ def analyse(
             "tca": event.tca.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "miss_km": float(event.miss_km), "rel_speed_kms": float(event.rel_speed_kms),
             "at_endpoint": bool(event.at_endpoint),
+            "tca_precise": event.tca.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+            "encounter": {
+                "center_km": miss.tolist(),
+                "nominal_offset_km": float(np.linalg.norm(nominal)),
+                "corrected_offset_km": float(np.linalg.norm(miss)),
+            },
             "ellipse": ellipse(cov), "pc_2d": float(probability[top]), "pc_mc": check.estimate,
             "mc_samples": check.draws, "mc": asdict(check),
             "mc_agrees": check.agrees(float(probability[top])),
             "covariance": [{"scope": e.scope, "cases": e.n, "targets": e.targets} for e in sides],
-            "approach": approach(primary, secondary, event.tca),
+            "approach": approach(primary, secondary, event.tca, axes=plane.axes),
         },
         "realism": {
             "n": realism.n, "n_newer": realism.n_newer, "share": realism.share, "rating": realism.scorecard.rating,

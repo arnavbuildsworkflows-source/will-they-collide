@@ -39,6 +39,9 @@ not that the element sets are identical. Differences are reported, not tuned awa
   held-out errors, and collision probability subtracts it from each forecast state before
   projecting the miss vector. Screening distances, `miss_km` and the plotted approach are raw
   SGP4 values, so the miss used for probability can differ from `miss_km`.
+- The displayed tracks and the covariance ellipse use the axes of the bias-corrected plane. The
+  scene records both offsets (`event.encounter`) and the unrounded time (`event.tca_precise`).
+  Both fields are optional additions to `scene3_orbit/1.0`.
 - The chi-square(3) bound treats the estimated covariance as exact. With n dependent training
   cases the true reference distribution is heavier-tailed (Hotelling-type), so expected coverage
   is somewhat below 95% when effective n is small.

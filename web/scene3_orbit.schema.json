@@ -153,6 +153,37 @@
      "type": "number",
      "minimum": 0
     },
+    "tca_precise": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{6}Z$"
+    },
+    "encounter": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "center_km",
+      "nominal_offset_km",
+      "corrected_offset_km"
+     ],
+     "properties": {
+      "center_km": {
+       "type": "array",
+       "items": {
+        "type": "number"
+       },
+       "minItems": 2,
+       "maxItems": 2
+      },
+      "nominal_offset_km": {
+       "type": "number",
+       "minimum": 0
+      },
+      "corrected_offset_km": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    },
     "rel_speed_kms": {
      "type": "number",
      "minimum": 0

@@ -7,6 +7,7 @@ from riskcore.web import Meta, write_results
 SCHEMA = Path(__file__).resolve().parents[2] / "web" / "scene3_orbit.schema.json"
 EVENT_KEYS = ("primary", "secondary", "tca", "miss_km", "rel_speed_kms", "ellipse", "pc_2d",
               "pc_mc", "mc_samples", "approach")
+OPTIONAL_EVENT_KEYS = ("tca_precise", "encounter")  # absent from earlier results
 
 
 def headline(result: dict) -> str:
@@ -33,7 +34,8 @@ def export(result: dict, out_path: Path, commit: str, release: str = "unreleased
     demo = result["mode"] == "demo"
     caveats = (
         "Units km, km/s, UTC, TEME. The 2D probability is per encounter, not annual. Approach is "
-        "an encounter-plane projection; ellipse is 95% confidence. Insurance inputs are assumed "
+        "a nominal (uncorrected) encounter-plane projection; the 95% ellipse is centred on the "
+        "bias-corrected offset in encounter.center_km, in the same axes. Insurance inputs are assumed "
         "and illustrative, not market pricing."
     )
     meta = Meta(
@@ -51,7 +53,8 @@ def export(result: dict, out_path: Path, commit: str, release: str = "unreleased
     payload = {
         "epoch": result["epoch"],
         "objects": result["objects"],
-        "event": {k: event[k] for k in EVENT_KEYS},
+        "event": {k: event[k] for k in EVENT_KEYS}
+        | {k: event[k] for k in OPTIONAL_EVENT_KEYS if k in event},
         "realism": {"n": realism["n"], "chi2_pass_rate": realism["share"], "expected_rate": 0.95},
         "insurance": {
             "fleet_size": fleet["fleet_size"],

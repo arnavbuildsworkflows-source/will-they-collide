@@ -37,18 +37,22 @@ def elements_from_state(r: np.ndarray, v: np.ndarray) -> dict:
     }
 
 
-def approach(primary: pd.Series, secondary: pd.Series, tca: pd.Timestamp, step_s: int = 60) -> list[dict]:
-    """Positions in the encounter plane (km), origin at the primary's position at TCA.
+def approach(
+    primary: pd.Series, secondary: pd.Series, tca: pd.Timestamp, step_s: int = 60, axes=None
+) -> list[dict]:
+    """Nominal positions in the encounter plane (km), origin at the primary's position at TCA.
 
+    Pass the axes of the bias-corrected plane so that tracks and covariance share them.
     This is a projection: motion along the relative velocity is not visible.
     """
     offsets = np.arange(-1800, 1, step_s)
     times = pd.DatetimeIndex(tca + pd.to_timedelta(offsets, unit="s"))
     (r1, v1), (r2, v2) = (states(satrec(record), times) for record in (primary, secondary))
-    plane = encounter(r1[-1], v1[-1], np.zeros((3, 3)), r2[-1], v2[-1], np.zeros((3, 3)))
-    one, two = (r1 - r1[-1]) @ plane.axes.T, (r2 - r1[-1]) @ plane.axes.T
+    if axes is None:
+        axes = encounter(r1[-1], v1[-1], np.zeros((3, 3)), r2[-1], v2[-1], np.zeros((3, 3))).axes
+    one, two = (r1 - r1[-1]) @ axes.T, (r2 - r1[-1]) @ axes.T
     return [
-        {"t_s": int(t), "primary": p.round(4).tolist(), "secondary": s.round(4).tolist()}
+        {"t_s": int(t), "primary": p.round(6).tolist(), "secondary": s.round(6).tolist()}
         for t, p, s in zip(offsets, one, two)
     ]
 

@@ -25,6 +25,12 @@ def findings(result: dict) -> list[Finding]:
     }
     driver = max(spread, key=spread.get)
     agreement = {True: "pass", False: "fail", None: "unavailable"}[event["mc_agrees"]]
+    frame = event.get("encounter")
+    offsets = (
+        f"; nominal offset {frame['nominal_offset_km'] * 1000:.2f} m, bias-corrected "
+        f"{frame['corrected_offset_km'] * 1000:.2f} m"
+        if frame else ""
+    )
     scopes = [c["scope"] for c in event["covariance"]]
     counts = result["counts"]
     unavailable = ", ".join(f"{k}: {n}" for k, n in counts.get("events_without_probability", {}).items())
@@ -55,7 +61,7 @@ def findings(result: dict) -> list[Finding]:
             "Simulation cross-check of the 2D integral",
             f"objects {event['primary_id']} and {event['secondary_id']}: Pc {event['pc_2d']:.2e}, "
             f"simulated {event['pc_mc']:.2e}, 99% interval {mc['low']:.2e} to {mc['high']:.2e}, "
-            f"{mc['draws']:,} draws",
+            f"{mc['draws']:,} draws{offsets}",
             agreement,
             "Samples the same projected Gaussian, so it cannot detect errors in geometry or covariance.",
             "Keep the separate geometry tests and the realism test.",
