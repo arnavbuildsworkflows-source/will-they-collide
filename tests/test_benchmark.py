@@ -1,6 +1,6 @@
 import pandas as pd
 
-from will_they_collide.benchmark import match
+from will_they_collide.benchmark import match, same_elements
 
 
 def events(*rows):
@@ -25,3 +25,14 @@ def test_outside_time_tolerance_is_not_matched():
     ref = events((1, 2, "2026-01-01T00:00:00", 1.0, 10.0))
     result = match(ours, ref, tolerance_s=10)
     assert (len(result.matched), len(result.missed), len(result.extra)) == (0, 1, 1)
+
+
+def test_same_elements_needs_both_epochs_to_agree():
+    frame = pd.DataFrame(
+        {
+            "id1": [1, 1], "id2": [2, 2], "dse1": [1.0, 1.0], "dse2": [2.0, 2.5],
+            "tca": pd.to_datetime(["2026-01-03T00:00:00"] * 2, utc=True),
+        }
+    )
+    epochs = pd.Series(pd.to_datetime(["2026-01-02T00:00:30", "2026-01-01T00:00:00"], utc=True), [1, 2])
+    assert list(same_elements(frame, epochs)) == [True, False]

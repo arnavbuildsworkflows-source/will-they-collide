@@ -32,6 +32,18 @@ def match(ours: pd.DataFrame, reference: pd.DataFrame, tolerance_s: float = 10.0
     )
 
 
+def same_elements(report: pd.DataFrame, epochs: pd.Series, tolerance_s: float = 100.0) -> pd.Series:
+    """True where our element epochs equal those implied by SOCRATES days-since-epoch.
+
+    DSE is rounded to 0.001 day (86 s), hence the tolerance.
+    """
+    agree = pd.Series(True, index=report.index)
+    for k in (1, 2):
+        theirs = report.tca - pd.to_timedelta(report[f"dse{k}"], unit="D")
+        agree &= (theirs - report[f"id{k}"].map(epochs)).dt.total_seconds().abs() <= tolerance_s
+    return agree
+
+
 def read_socrates(path) -> pd.DataFrame:
     frame = pd.read_csv(path).rename(
         columns={
