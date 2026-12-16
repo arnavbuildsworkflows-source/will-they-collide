@@ -12,9 +12,13 @@ CURVATURE_MARGIN = 0.5  # km; 0.5 * 0.02 km/s^2 * (5 s)^2 = 0.25 km, doubled
 States = Callable[[np.ndarray], tuple[np.ndarray, np.ndarray]]
 
 
-def band_mask(elements: pd.DataFrame, low_km: float, high_km: float) -> pd.Series:
+def mean_altitude_km(elements: pd.DataFrame) -> pd.Series:
     rate = elements.MEAN_MOTION * 2 * np.pi / 86400
-    return ((MU / rate**2) ** (1 / 3) - EARTH_RADIUS).between(low_km, high_km)
+    return (MU / rate**2) ** (1 / 3) - EARTH_RADIUS
+
+
+def band_mask(elements: pd.DataFrame, low_km: float, high_km: float) -> pd.Series:
+    return mean_altitude_km(elements).between(low_km, high_km)
 
 
 def screen(
