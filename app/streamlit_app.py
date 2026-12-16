@@ -3,8 +3,10 @@
 import os
 from pathlib import Path
 
+import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
+from scipy.stats import chi2
 
 from will_they_collide.appdata import load
 
@@ -32,6 +34,24 @@ def event_view(result: dict) -> None:
     st.caption("Projection onto the encounter plane: motion along the relative velocity is hidden.")
 
 
+def realism_view(result: dict) -> None:
+    realism = result["realism"]
+    st.subheader("Is the uncertainty realistic?")
+    one, two, three = st.columns(3)
+    one.metric("Inside 95% bound", f"{realism['share']:.1%}" if realism["share"] is not None else "n/a")
+    two.metric("Held-out cases", realism["n"])
+    three.metric("Rating", realism["rating"])
+    d2 = sorted(realism["d2_sample"])
+    theory = chi2.ppf((np.arange(len(d2)) + 0.5) / len(d2), 3)
+    figure = go.Figure()
+    figure.add_scatter(x=theory, y=d2, mode="markers", name="held-out")
+    figure.add_scatter(x=[0, theory[-1]], y=[0, theory[-1]], mode="lines", name="calibrated")
+    figure.update_layout(xaxis_title="chi-square(3) quantile", yaxis_title="squared distance")
+    st.plotly_chart(figure)
+    st.caption("Points above the line mean the covariance is too small. The newer element set is "
+               "a proxy for truth, not truth.")
+
+
 def main() -> None:
     st.title("Will they collide?")
     try:
@@ -43,6 +63,7 @@ def main() -> None:
         st.warning("SYNTHETIC demonstration data. These are not real satellites or findings.")
     st.caption(f"Source: {result['source']}. Generated {result['generated']}.")
     event_view(result)
+    realism_view(result)
 
 
 main()
