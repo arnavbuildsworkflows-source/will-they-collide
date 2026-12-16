@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from will_they_collide import demo as synthetic
@@ -20,6 +21,16 @@ BAND_KM = (750.0, 900.0)
 PACKAGES = ("numpy", "pandas", "scipy", "sgp4", "diversification-fails")
 
 
+def label_groups(residual: pd.DataFrame, targeted: set[int] | None) -> pd.DataFrame:
+    """Mark targeted objects. Without a sample list nothing is labelled representative."""
+    if targeted is None:
+        return residual
+    group = np.where(residual.id.isin(targeted), "targeted", "representative")
+    labelled = residual.assign(group=group)
+    labelled.attrs = residual.attrs
+    return labelled
+
+
 def real_inputs(raw: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp, float, list[Path]]:
     history_files = sorted((raw / "history").glob("*.csv"))
     snapshots = sorted(raw.glob("gp_*.csv"))
@@ -27,10 +38,14 @@ def real_inputs(raw: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp, fl
         raise SystemExit("missing orbit history or snapshots; see docs/data_requirements.md")
     now = datetime.now(UTC)
     history = pd.concat([read_omm(p, now)[0] for p in history_files])
-    history = history.drop_duplicates(["NORAD_CAT_ID", "EPOCH"])
+    history = history.drop(columns="retrieved").drop_duplicates()
+    if history.duplicated(["NORAD_CAT_ID", "EPOCH"]).any():
+        raise ValueError("history files give conflicting records for one object and epoch")
     elements = latest_in_band([read_omm(p, now)[0] for p in snapshots], *BAND_KM)
     start = elements.EPOCH.max().ceil("h")
-    return elements, residuals(history), start, 7 * 86400.0, history_files + snapshots
+    listed = raw.parent / "processed" / "sampling" / "targeted_ids.txt"
+    targeted = {int(x) for x in listed.read_text().split(",")} if listed.exists() else None
+    return elements, label_groups(residuals(history), targeted), start, 7 * 86400.0, history_files + snapshots
 
 
 def run(

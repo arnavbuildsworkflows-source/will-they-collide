@@ -8,9 +8,11 @@ import pandas as pd
 from will_they_collide.covariance import split_by_time
 from will_they_collide.crosscheck import DRAWS, simulate
 from will_they_collide.events import find_events
+from will_they_collide.evidence import assess_evidence
 from will_they_collide.fleet import make_fleet
 from will_they_collide.losses import simulate_losses, summarise
-from will_they_collide.probability import CollisionModel
+from will_they_collide.plane import Unsupported
+from will_they_collide.probability import CollisionModel, pc_2d
 from will_they_collide.propagate import satrec, states
 from will_they_collide.realism import assess, distances
 from will_they_collide.scene import approach, elements_from_state, ellipse
@@ -19,6 +21,7 @@ from will_they_collide.stress import stress_band
 
 STRESS_BAND, STRESS_MULTIPLIER = "800-850", 5.0
 SCENE_OBJECTS = 1500
+RADII_M = (5, 10, 20)  # combined hard-body radius; 10 m is the assumption D17
 
 
 def event_table(elements: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
@@ -92,6 +95,17 @@ def event_list(events: pd.DataFrame, scored: pd.DataFrame) -> list[dict]:
     ]
 
 
+def radius_sensitivity(miss: np.ndarray, cov: np.ndarray) -> list[dict]:
+    """The featured probability for other combined radii. Unsupported cases stay unavailable."""
+    rows = []
+    for radius in RADII_M:
+        try:
+            rows.append({"radius_m": radius, "pc_2d": float(pc_2d(miss, cov, radius / 1000))})
+        except Unsupported:
+            rows.append({"radius_m": radius, "pc_2d": None})
+    return rows
+
+
 def analyse(
     elements: pd.DataFrame, history: pd.DataFrame, start: pd.Timestamp, duration_s: float,
     mc_draws: int = DRAWS, loss_draws: int = 200_000,
@@ -99,7 +113,11 @@ def analyse(
     events = find_events(elements, start, duration_s, 5.0)
     train, test, cut = split_by_time(history)
     model = CollisionModel().fit(train)
-    realism = assess(model.covariance, test)
+    # targeted objects are never pooled with the representative ones
+    close = test.group == "targeted" if "group" in test else pd.Series(False, index=test.index)
+    main, targeted = test[~close], test[close]
+    realism = assess(model.covariance, main)
+    support = assess_evidence(model.covariance, main)
     table = event_table(elements, events)
     scored = model.score(table)
     probability, unscored = scored.pc_2d, scored.reason.value_counts().sort_index()
@@ -146,6 +164,7 @@ def analyse(
             "ellipse": ellipse(cov), "pc_2d": float(probability[top]), "pc_mc": check.estimate,
             "mc_samples": check.draws, "mc": asdict(check),
             "mc_agrees": check.agrees(float(probability[top])),
+            "radius_sensitivity": radius_sensitivity(miss, cov),
             "covariance": [{"scope": e.scope, "cases": e.n, "targets": e.targets} for e in sides],
             "approach": approach(primary, secondary, event.tca, axes=plane.axes),
         },
@@ -156,7 +175,10 @@ def analyse(
             "n_objects": realism.n_objects, "unscored": realism.unscored,
             "excluded_manoeuvre": realism.excluded_manoeuvre,
             "evidence": realism.evidence, "evidence_reason": realism.evidence_reason,
-            "d2_sample": np.round(assess_distances(model, test), 3).tolist(),
+            "d2_sample": np.round(assess_distances(model, main), 3).tolist(),
+            "sample": "representative" if "group" in test else "unlabelled",
+            **support,
+            "targeted": assess_evidence(model.covariance, targeted) if len(targeted) else None,
         },
         "insurance": insurance(loss_draws),
     }

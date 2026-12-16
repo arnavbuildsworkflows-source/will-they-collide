@@ -10,6 +10,24 @@ EVENT_KEYS = ("primary", "secondary", "tca", "miss_km", "rel_speed_kms", "ellips
 OPTIONAL_EVENT_KEYS = ("tca_precise", "encounter")  # absent from earlier results
 
 
+def coverage_95(realism: dict, estimator: str) -> float | None:
+    rows = realism.get("coverage", [])
+    wanted = (estimator, "all", 0.95)
+    return next((r["share"] for r in rows if (r["estimator"], r["lead_bin"], r["level"]) == wanted), None)
+
+
+def featured_coverage(result: dict) -> str:
+    """What held-out data says about the kind of covariance behind the featured probability."""
+    scopes = {c["scope"] for c in result["event"].get("covariance", [])}
+    share = coverage_95(result["realism"], "pooled")
+    if "pooled" not in scopes or share is None:
+        return "This does not validate the featured probability."
+    return (
+        f"The featured event uses a pooled covariance, which covered {share:.1%} of held-out errors; "
+        "that does not validate this probability."
+    )
+
+
 def headline(result: dict) -> str:
     event, realism = result["event"], result["realism"]
     prefix = "Synthetic demo: the" if result["mode"] == "demo" else "The"
@@ -21,7 +39,7 @@ def headline(result: dict) -> str:
     return (
         f"{prefix} featured encounter has a single-event collision probability of "
         f"{event['pc_2d']:.1e}, and {realism['share']:.1%} of held-out errors fall inside the "
-        f"95% ellipsoid ({support})."
+        f"95% ellipsoid ({support}). {featured_coverage(result)}"
     )
 
 

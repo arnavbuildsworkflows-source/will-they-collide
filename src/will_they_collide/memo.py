@@ -4,6 +4,8 @@ from pathlib import Path
 
 from riskcore.report import Finding, Scorecard, TestResult, render_memo
 
+from will_they_collide.export import coverage_95
+
 
 def share_text(share: float | None) -> str:
     return "unavailable" if share is None else f"{share:.1%}"
@@ -18,6 +20,22 @@ def realism_counts(realism: dict) -> str:
         f"used (pooled or object) {scopes}; excluded {realism['excluded_manoeuvre']} manoeuvre and "
         f"{realism['unscored']} unscored cases"
     )
+
+
+def pooled_text(realism: dict) -> str:
+    share = coverage_95(realism, "pooled")
+    if share is None:
+        return ""
+    unmet = [c["criterion"] for c in realism["sufficiency"] if not c["met"]]
+    return f"; pooled estimator {share:.1%}; provisional minima unmet: {', '.join(unmet) or 'none'}"
+
+
+def radius_text(event: dict) -> str:
+    rows = event.get("radius_sensitivity", [])
+    values = ", ".join(
+        f"{r['radius_m']} m " + ("unavailable" if r["pc_2d"] is None else f"{r['pc_2d']:.1e}") for r in rows
+    )
+    return f"; by combined radius {values}" if rows else ""
 
 
 def findings(result: dict) -> list[Finding]:
@@ -54,7 +72,7 @@ def findings(result: dict) -> list[Finding]:
         Finding(
             "Covariance realism (held out)",
             f"{share_text(realism['share'])} inside the 95% bound (raw rule: {realism['verdict']}), "
-            f"n={realism['n']}; evidence {realism['evidence']}; {realism_counts(realism)}",
+            f"n={realism['n']}; evidence {realism['evidence']}; {realism_counts(realism)}{pooled_text(realism)}",
             "unavailable" if realism["evidence"] == "insufficient" else realism["verdict"],
             "The newer element set is a proxy for truth and overlapping leads are dependent, so the "
             "effective sample is smaller than n. The chi-square(3) bound treats the covariance as known, "
@@ -65,7 +83,7 @@ def findings(result: dict) -> list[Finding]:
             "Simulation cross-check of the 2D integral",
             f"objects {event['primary_id']} and {event['secondary_id']}: Pc {event['pc_2d']:.2e}, "
             f"simulated {event['pc_mc']:.2e}, 99% interval {mc['low']:.2e} to {mc['high']:.2e}, "
-            f"{mc['draws']:,} draws{offsets}",
+            f"{mc['draws']:,} draws{offsets}{radius_text(event)}",
             agreement,
             "Samples the same projected Gaussian, so it cannot detect errors in geometry or covariance.",
             "Keep the separate geometry tests and the realism test.",

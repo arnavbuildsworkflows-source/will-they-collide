@@ -65,6 +65,9 @@ def event_view(result: dict) -> None:
         f"Simulation: {mc['estimate']:.2e} (99% interval {mc['low']:.2e} to {mc['high']:.2e}, "
         f"{mc['hits']} hits in {mc['draws']:,} draws)."
     )
+    if event.get("radius_sensitivity"):
+        st.write("Probability by combined hard-body radius (10 m is assumed):")
+        st.dataframe(pd.DataFrame(event["radius_sensitivity"]), hide_index=True)
     frame = event.get("encounter")
     if frame:
         st.write(
@@ -99,6 +102,14 @@ def realism_view(result: dict) -> None:
         st.warning("The rating applies the percentage rule only. The evidence does not support a validation claim.")
     if realism.get("by_bin"):
         st.dataframe(pd.DataFrame(realism["by_bin"]), hide_index=True)
+    if realism.get("coverage"):
+        st.write(f"Sample: {realism['sample']}. Coverage by estimator, lead bin and level:")
+        st.dataframe(pd.DataFrame(realism["coverage"]).astype({"lead_bin": str}), hide_index=True)
+        st.write("Minimum evidence (provisional):")
+        st.dataframe(pd.DataFrame(realism["sufficiency"]), hide_index=True)
+    if realism.get("targeted"):
+        st.write("Targeted close-encounter objects, never pooled with the sample above:")
+        st.dataframe(pd.DataFrame(realism["targeted"]["coverage"]).astype({"lead_bin": str}), hide_index=True)
     d2 = sorted(realism["d2_sample"])
     if not d2:
         st.info("No held-out case could be scored, so there is no realism plot.")
