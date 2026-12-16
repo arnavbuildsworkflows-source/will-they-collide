@@ -9,18 +9,15 @@ import pandas as pd
 
 from will_they_collide.benchmark import match, read_socrates, same_elements
 from will_they_collide.events import find_events
-from will_they_collide.load import read_omm
-from will_they_collide.screen import band_mask
+from will_they_collide.load import latest_in_band, read_omm
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW, OUT = ROOT / "data" / "raw", ROOT / "data" / "processed"
 
 
-def population(low: float = 750, high: float = 900) -> pd.DataFrame:
+def population() -> pd.DataFrame:
     retrieved = datetime.now(timezone.utc)
-    frames = [read_omm(p, retrieved)[0] for p in sorted(RAW.glob("gp_*.csv"))]
-    latest = pd.concat(frames).sort_values("EPOCH").drop_duplicates("NORAD_CAT_ID", keep="last")
-    return latest[band_mask(latest, low, high)].reset_index(drop=True)
+    return latest_in_band([read_omm(p, retrieved)[0] for p in sorted(RAW.glob("gp_*.csv"))], 750, 900)
 
 
 def main(days: float = 7.0) -> None:

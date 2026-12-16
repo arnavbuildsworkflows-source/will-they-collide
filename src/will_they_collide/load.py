@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from will_they_collide.screen import band_mask
+
 NUMERIC = [
     "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE", "ARG_OF_PERICENTER",
     "MEAN_ANOMALY", "BSTAR", "MEAN_MOTION_DOT", "MEAN_MOTION_DDOT",
@@ -27,3 +29,9 @@ def read_omm(path: Path, retrieved: datetime) -> tuple[pd.DataFrame, int]:
         raise ValueError(f"conflicting records for one object and epoch in {path}")
     frame_out = unique.assign(retrieved=retrieved).reset_index(drop=True)
     return frame_out, len(frame) - len(unique)
+
+
+def latest_in_band(frames: list[pd.DataFrame], low_km: float, high_km: float) -> pd.DataFrame:
+    """Newest element set per object, restricted to the altitude band."""
+    latest = pd.concat(frames).sort_values("EPOCH").drop_duplicates("NORAD_CAT_ID", keep="last")
+    return latest[band_mask(latest, low_km, high_km)].reset_index(drop=True)

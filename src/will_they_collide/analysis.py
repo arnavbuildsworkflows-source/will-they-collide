@@ -1,0 +1,111 @@
+"""One run: screen, estimate uncertainty, test it, price the fleet. Returns plain data."""
+
+from dataclasses import asdict
+
+import numpy as np
+import pandas as pd
+
+from will_they_collide.covariance import split_by_time
+from will_they_collide.crosscheck import DRAWS, simulate
+from will_they_collide.events import find_events
+from will_they_collide.fleet import make_fleet
+from will_they_collide.losses import simulate_losses, summarise
+from will_they_collide.probability import CollisionModel
+from will_they_collide.propagate import satrec, states
+from will_they_collide.realism import assess, distances
+from will_they_collide.scene import approach, elements_from_state, ellipse
+from will_they_collide.sensitivity import BASE, sensitivity
+from will_they_collide.stress import stress_band
+
+STRESS_BAND, STRESS_MULTIPLIER = "800-850", 5.0
+SCENE_OBJECTS = 1500
+
+
+def event_table(elements: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
+    """TEME states at TCA and each element set's forecast lead (days)."""
+    by_id = elements.set_index("NORAD_CAT_ID", drop=False)
+    rows = []
+    for event in events.itertuples():
+        row = {"id1": event.id1, "id2": event.id2}
+        for k, cat_id in ((1, event.id1), (2, event.id2)):
+            record = by_id.loc[cat_id]
+            r, v = states(satrec(record), pd.DatetimeIndex([event.tca]))
+            row |= {f"r{k}": r[0], f"v{k}": v[0]}
+            row[f"lead{k}"] = max((event.tca - record.EPOCH).total_seconds() / 86400, 1e-9)
+        rows.append(row)
+    return pd.DataFrame(rows, index=events.index)
+
+
+def scene_objects(elements: pd.DataFrame, epoch: pd.Timestamp, featured: list[int]) -> list[dict]:
+    first = elements.NORAD_CAT_ID.isin(featured)
+    chosen = pd.concat([elements[first], elements[~first]]).head(SCENE_OBJECTS)
+    objects = []
+    for _, record in chosen.iterrows():
+        r, v = states(satrec(record), pd.DatetimeIndex([epoch]))
+        orbit = elements_from_state(r[0], v[0])
+        objects.append({"id": int(record.NORAD_CAT_ID), "name": record.OBJECT_NAME, **orbit, "band": "LEO"})
+    return objects
+
+
+def insurance(draws: int) -> dict:
+    fleet = make_fleet(BASE["fleet_size"], BASE["insured_value"], BASE["loss_share"], BASE["annual_pc"])
+    stressed = stress_band(fleet, STRESS_BAND, STRESS_MULTIPLIER)
+    return {
+        "assumptions": BASE | {"stress_band": STRESS_BAND, "multiplier": STRESS_MULTIPLIER},
+        "base": summarise(simulate_losses(fleet, draws)),
+        "stress": summarise(simulate_losses(stressed, draws)),
+        "sensitivity": {k: t.to_dict("records") for k, t in sensitivity(draws=draws).items()},
+    }
+
+
+def analyse(
+    elements: pd.DataFrame, history: pd.DataFrame, start: pd.Timestamp, duration_s: float,
+    mc_draws: int = DRAWS, loss_draws: int = 200_000,
+) -> dict:
+    events = find_events(elements, start, duration_s, 5.0)
+    train, test, cut = split_by_time(history)
+    model = CollisionModel().fit(train)
+    realism = assess(model.covariance, test)
+    table = event_table(elements, events)
+    probability = model.predict(table)
+    if probability.isna().all():
+        raise ValueError("no screened event has a usable covariance; no probability to report")
+    top = probability.idxmax()
+    event = events.loc[top]
+    miss, cov = model.event(table.loc[[top]].itertuples().__next__())
+    check = simulate(miss, cov, model.radius_km, draws=mc_draws)
+    by_id = elements.set_index("NORAD_CAT_ID", drop=False)
+    primary, secondary = by_id.loc[event.id1], by_id.loc[event.id2]
+    return {
+        "counts": {
+            "objects": len(elements), "events": len(events),
+            "events_with_probability": int(probability.notna().sum()),
+            "train_cases": len(train), "test_cases": len(test), "unscored_cases": realism.unscored,
+        },
+        "split_cut": cut.isoformat(),
+        "epoch": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "objects": scene_objects(elements, start, [event.id1, event.id2]),
+        "event": {
+            "primary": primary.OBJECT_NAME, "secondary": secondary.OBJECT_NAME,
+            "primary_id": int(event.id1), "secondary_id": int(event.id2),
+            "tca": event.tca.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "miss_km": float(event.miss_km), "rel_speed_kms": float(event.rel_speed_kms),
+            "ellipse": ellipse(cov), "pc_2d": float(probability[top]), "pc_mc": check.estimate,
+            "mc_samples": check.draws, "mc": asdict(check),
+            "mc_agrees": check.agrees(float(probability[top])),
+            "approach": approach(primary, secondary, event.tca),
+        },
+        "realism": {
+            "n": realism.n, "share": realism.share, "rating": realism.scorecard.rating,
+            "verdict": realism.scorecard.tests[0].verdict,
+            "by_bin": realism.by_bin.to_dict("records"),
+            "d2_sample": np.round(assess_distances(model, test), 3).tolist(),
+        },
+        "insurance": insurance(loss_draws),
+    }
+
+
+def assess_distances(model: CollisionModel, test: pd.DataFrame) -> np.ndarray:
+    """Held-out squared distances for plotting, thinned evenly to at most 2000 points."""
+    d2 = distances(model.covariance, test).d2.dropna().to_numpy()
+    return d2[:: max(1, int(np.ceil(len(d2) / 2000)))]
