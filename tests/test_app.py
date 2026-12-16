@@ -31,3 +31,12 @@ def test_realism_view_reports_share_and_rating(tmp_path, monkeypatch):
     values = {m.label: m.value for m in app.metric}
     assert values["Inside 95% bound"] == f"{result['realism']['share']:.1%}"
     assert values["Rating"] == result["realism"]["rating"]
+
+
+def test_fleet_view_shows_base_and_stress_and_labels_assumptions(tmp_path, monkeypatch):
+    result = run(tmp_path, demo=True, mc_draws=100_000, loss_draws=5_000)
+    app = start(tmp_path / "demo" / "result.json", monkeypatch)
+    table = app.table[0].value
+    assert table.loc["stress", "expected loss"] == f"{result['insurance']['stress']['el']:,.0f}"
+    assert any("assumed" in i.value for i in app.info)
+    assert not app.exception

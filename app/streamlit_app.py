@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from scipy.stats import chi2
@@ -52,6 +53,23 @@ def realism_view(result: dict) -> None:
                "a proxy for truth, not truth.")
 
 
+def fleet_view(result: dict) -> None:
+    insurance = result["insurance"]
+    st.subheader("Illustrative fleet loss per year (CAD)")
+    st.info("All insurance inputs are assumed for illustration. Not observed pricing or a quote.")
+    st.json(insurance["assumptions"], expanded=False)
+    rows = {
+        name: {"expected loss": f"{insurance[name]['el']:,.0f}", "99.5% loss": f"{insurance[name]['var995']:,.0f}"}
+        for name in ("base", "stress")
+    }
+    st.table(pd.DataFrame.from_dict(rows, orient="index"))
+    figure = go.Figure()
+    for name, points in insurance["distribution"].items():
+        figure.add_bar(x=[p["loss"] for p in points], y=[p["share"] for p in points], name=name)
+    figure.update_layout(xaxis_title="annual loss", yaxis_title="share of simulated years", yaxis_type="log")
+    st.plotly_chart(figure)
+
+
 def main() -> None:
     st.title("Will they collide?")
     try:
@@ -64,6 +82,7 @@ def main() -> None:
     st.caption(f"Source: {result['source']}. Generated {result['generated']}.")
     event_view(result)
     realism_view(result)
+    fleet_view(result)
 
 
 main()
