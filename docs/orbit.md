@@ -12,8 +12,8 @@ Fixed before any residual or probability result was computed.
 
 ## Sizes and screening
 - Combined hard-body radius: 10 m = 0.010 km (assumption D17, sensitivity 5 m to 20 m).
-- Study band: mean altitude a - 6378.135 km within 750 km to 900 km. A pair is screened only if
-  their perigee-apogee ranges overlap within the screening distance.
+- Study band: mean altitude a - 6378.135 km within 750 km to 900 km. Objects whose mean
+  altitude is outside the band are not screened, even if an eccentric orbit crosses it.
 - Screening horizon 7 days, report threshold 5 km (matching SOCRATES).
 
 ## Benchmark tolerances
