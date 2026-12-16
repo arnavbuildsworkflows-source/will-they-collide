@@ -1,0 +1,315 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "meta",
+  "epoch",
+  "objects",
+  "event",
+  "realism",
+  "insurance",
+  "headline"
+ ],
+ "properties": {
+  "meta": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "schema",
+    "repo",
+    "version",
+    "commit",
+    "generated",
+    "source",
+    "note"
+   ],
+   "properties": {
+    "schema": {
+     "const": "scene3_orbit/1.0"
+    },
+    "repo": {
+     "type": "string",
+     "minLength": 1
+    },
+    "version": {
+     "type": "string",
+     "minLength": 1
+    },
+    "commit": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "generated": {
+     "type": "string",
+     "minLength": 1
+    },
+    "source": {
+     "type": "string",
+     "minLength": 1
+    },
+    "note": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "epoch": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+  },
+  "objects": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "a_km",
+     "e",
+     "i_deg",
+     "raan_deg",
+     "argp_deg",
+     "M0_deg",
+     "band"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "a_km": {
+      "type": "number",
+      "exclusiveMinimum": 6378
+     },
+     "e": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 1
+     },
+     "i_deg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 180
+     },
+     "raan_deg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360
+     },
+     "argp_deg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360
+     },
+     "M0_deg": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 360
+     },
+     "band": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   },
+   "minItems": 2,
+   "maxItems": 1500
+  },
+  "event": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "primary",
+    "secondary",
+    "tca",
+    "miss_km",
+    "rel_speed_kms",
+    "ellipse",
+    "pc_2d",
+    "pc_mc",
+    "mc_samples",
+    "approach"
+   ],
+   "properties": {
+    "primary": {
+     "type": "string",
+     "minLength": 1
+    },
+    "secondary": {
+     "type": "string",
+     "minLength": 1
+    },
+    "tca": {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    },
+    "miss_km": {
+     "type": "number",
+     "minimum": 0
+    },
+    "rel_speed_kms": {
+     "type": "number",
+     "minimum": 0
+    },
+    "ellipse": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "a_km",
+      "b_km",
+      "rot_deg"
+     ],
+     "properties": {
+      "a_km": {
+       "type": "number",
+       "minimum": 0
+      },
+      "b_km": {
+       "type": "number",
+       "minimum": 0
+      },
+      "rot_deg": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 180
+      }
+     }
+    },
+    "pc_2d": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "pc_mc": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "mc_samples": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "approach": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "t_s",
+       "primary",
+       "secondary"
+      ],
+      "properties": {
+       "t_s": {
+        "type": "number",
+        "maximum": 0
+       },
+       "primary": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       },
+       "secondary": {
+        "type": "array",
+        "items": {
+         "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+       }
+      }
+     },
+     "minItems": 2
+    }
+   }
+  },
+  "realism": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "n",
+    "chi2_pass_rate",
+    "expected_rate"
+   ],
+   "properties": {
+    "n": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "chi2_pass_rate": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "expected_rate": {
+     "const": 0.95
+    }
+   }
+  },
+  "insurance": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "fleet_size",
+    "insured_value",
+    "el",
+    "var995",
+    "stress"
+   ],
+   "properties": {
+    "fleet_size": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "insured_value": {
+     "type": "number",
+     "minimum": 0
+    },
+    "el": {
+     "type": "number",
+     "minimum": 0
+    },
+    "var995": {
+     "type": "number",
+     "minimum": 0
+    },
+    "stress": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scenario",
+      "el",
+      "var995"
+     ],
+     "properties": {
+      "scenario": {
+       "type": "string",
+       "minLength": 1
+      },
+      "el": {
+       "type": "number",
+       "minimum": 0
+      },
+      "var995": {
+       "type": "number",
+       "minimum": 0
+      }
+     }
+    }
+   }
+  },
+  "headline": {
+   "type": "string",
+   "minLength": 1
+  }
+ }
+}
