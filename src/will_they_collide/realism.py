@@ -17,6 +17,7 @@ class Realism:
     unscored: int  # held-out cases with no usable training covariance
     by_bin: pd.DataFrame
     scorecard: Scorecard
+    n_newer: int  # distinct (object, newer set) behind n; cases sharing one are dependent
 
 
 def verdict(share: float) -> str:
@@ -30,16 +31,16 @@ def distances(model: CovarianceModel, test: pd.DataFrame) -> pd.DataFrame:
     for case in test[~test.manoeuvre].itertuples():
         entry = model.lookup(case.id, case.lead_days)
         if entry is None or entry.singular:
-            rows.append((lead_bin(case.lead_days), np.nan))
+            rows.append((lead_bin(case.lead_days), np.nan, None))
             continue
         error = np.array([getattr(case, axis) for axis in AXES]) - entry.mean
-        rows.append((lead_bin(case.lead_days), mahalanobis_sq(error, entry.cov)[0]))
-    return pd.DataFrame(rows, columns=["bin", "d2"])
+        rows.append((lead_bin(case.lead_days), mahalanobis_sq(error, entry.cov)[0], (case.id, case.newer)))
+    return pd.DataFrame(rows, columns=["bin", "d2", "newer"])
 
 
 def assess(model: CovarianceModel, test: pd.DataFrame) -> Realism:
     d2 = distances(model, test)
-    scored = d2.dropna()
+    scored = d2.dropna(subset=["d2"])
     share = coverage_share(scored.d2)[1] if len(scored) else None
     n = len(scored)
     outcome = verdict(share) if n >= MIN_CASES else "unavailable"
@@ -50,4 +51,4 @@ def assess(model: CovarianceModel, test: pd.DataFrame) -> Realism:
         columns=["bin", "n", "share"],
     )
     card = Scorecard("sgp4_residual_covariance", [result], rating)
-    return Realism(n, share, len(d2) - n, by_bin, card)
+    return Realism(n, share, len(d2) - n, by_bin, card, int(scored.newer.nunique()))

@@ -17,10 +17,11 @@ def findings(result: dict) -> list[Finding]:
     return [
         Finding(
             "Covariance realism (held out)",
-            f"{realism['share']:.1%} inside the 95% bound, n={realism['n']}",
+            f"{realism['share']:.1%} inside the 95% bound, n={realism['n']} from {realism['n_newer']} distinct newer element sets",
             realism["verdict"],
             "The newer element set is a proxy for truth and overlapping leads are dependent, so the "
-            "effective sample is smaller than n.",
+            "effective sample is smaller than n. The chi-square(3) bound treats the covariance as known, "
+            "ignoring its estimation error.",
             "Compare with independent precise ephemerides.",
         ),
         Finding(

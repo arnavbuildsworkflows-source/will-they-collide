@@ -11,6 +11,13 @@ Form: https://celestrak.org/NORAD/archives/request.php. It needs your name, your
 CAPTCHA, so it must be filled in by a person. Limits: 100 objects and 20,000 records per
 request, 10 requests per 24 hours.
 
+Do not script the form. Requested data arrives by email, normally within two hours.
+
+Access rules (usage policy and data pages, read 2026-12-15): download each GP update only once
+(repeating a `GROUP=active` request returns HTTP 403), use CSV, and on any response other than
+200 stop all querying and investigate. No redistribution terms were stated on the pages read,
+which is not permission.
+
 Submit four requests, format **CSV**:
 
 | Request | Catalogue numbers (paste the file) | Start | Stop | Save attachments as |

@@ -102,7 +102,7 @@ def analyse(
             "approach": approach(primary, secondary, event.tca),
         },
         "realism": {
-            "n": realism.n, "share": realism.share, "rating": realism.scorecard.rating,
+            "n": realism.n, "n_newer": realism.n_newer, "share": realism.share, "rating": realism.scorecard.rating,
             "verdict": realism.scorecard.tests[0].verdict,
             "by_bin": realism.by_bin.to_dict("records"),
             "d2_sample": np.round(assess_distances(model, test), 3).tolist(),

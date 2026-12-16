@@ -37,3 +37,10 @@ def test_cases_without_covariance_are_counted():
     train, test, _ = split_by_time(synthetic(200))
     result = assess(fit_covariance(train), pd.concat([test, test.assign(lead_days=4.0)]))
     assert result.n == len(test) and result.unscored == len(test)
+
+
+def test_reports_distinct_newer_sets_behind_the_case_count():
+    train, test, _ = split_by_time(synthetic(400))
+    paired = pd.concat([test, test])  # two older sets against each newer set
+    result = assess(fit_covariance(train), paired)
+    assert result.n == 2 * len(test) and result.n_newer == len(test)

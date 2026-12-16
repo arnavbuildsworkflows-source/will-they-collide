@@ -32,7 +32,15 @@ sets are reported, not tuned away.
   The cut is the date that places 70% of the observation span in training.
 - Bias: the training mean residual is removed; covariance uses the unbiased (n-1) estimator.
 - A bin needs at least 30 training cases, otherwise it is unavailable (not promoted).
-- Overlapping leads make residuals dependent; effective sample size is below the case count.
+- Cases share older and newer element sets, so they are dependent: the 30-case minimum counts
+  dependent pairs and the effective sample is smaller. Realism reports distinct newer sets too.
+- The bias is applied the same way everywhere uncertainty is used: realism subtracts it from
+  held-out errors, and collision probability subtracts it from each forecast state before
+  projecting the miss vector. Screening distances, `miss_km` and the plotted approach are raw
+  SGP4 values, so the miss used for probability can differ from `miss_km`.
+- The chi-square(3) bound treats the estimated covariance as exact. With n dependent training
+  cases the true reference distribution is heavier-tailed (Hotelling-type), so expected coverage
+  is somewhat below 95% when effective n is small.
 
 ## Exclusions
 Records with missing or non-finite elements, decayed objects and SGP4 errors are rejected and
