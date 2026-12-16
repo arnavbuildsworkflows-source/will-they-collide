@@ -1,0 +1,16 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      # riskcore is a sibling path dependency until a release tag exists (decision D02).
+      # This job cannot resolve it on GitHub before that pin is made.
+      - run: uv sync --locked
+      - run: uv run pytest -q
