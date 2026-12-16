@@ -1,7 +1,9 @@
 import json
 
+import pandas as pd
 import pytest
 
+from will_they_collide import demo as synthetic
 from will_they_collide.pipeline import run
 
 
@@ -33,3 +35,22 @@ def test_real_run_without_history_stops(tmp_path):
     with pytest.raises(SystemExit, match="history"):
         run(tmp_path, demo=False, raw=tmp_path)
     assert not (tmp_path / "production").exists()
+
+
+def test_real_path_runs_end_to_end_on_synthetic_files(tmp_path):
+    """SYNTHETIC files in the real layout: checks wiring only, the numbers mean nothing."""
+    raw = tmp_path / "raw"
+    (raw / "history").mkdir(parents=True)
+    now = synthetic.elements().head(4)
+    now.assign(EPOCH=now.EPOCH.dt.strftime("%Y-%m-%dT%H:%M:%S.%f")).to_csv(raw / "gp_synthetic.csv", index=False)
+    older = []
+    for day in range(40):
+        epoch = synthetic.EPOCH - pd.Timedelta(days=40 - day)
+        revolutions = -(40 - day) * now.MEAN_MOTION
+        older.append(now.assign(EPOCH=epoch.strftime("%Y-%m-%dT%H:%M:%S.%f"),
+                                MEAN_ANOMALY=(now.MEAN_ANOMALY + 360 * revolutions) % 360))
+    pd.concat(older).to_csv(raw / "history" / "ids.csv", index=False)
+    result = run(tmp_path / "out", demo=False, raw=raw, mc_draws=10_000, loss_draws=1_000)
+    assert result["mode"] == "production" and len(result["inputs"]) == 2
+    assert result["counts"]["test_cases"] > 0 and result["realism"]["n"] > 0
+    assert (tmp_path / "out" / "production" / "result.json").exists()

@@ -1,15 +1,16 @@
 # Handoff (will-they-collide)
 
-Run tests: `uv run pytest -q`. riskcore is an editable path dependency, so CI cannot resolve it
-on GitHub until it is pinned at release.
+Run: `uv run pytest -q`; `uv run python pipelines/run.py --demo`. riskcore is an editable path
+dependency, so CI cannot resolve it on GitHub until it is pinned at release.
 
-Done: package, ignore rules, CI file, snapshot archive (N02), frames note (O08), loader (O09),
-SGP4 with published vector (O10), screening (O11), closest approach (O12), SOCRATES benchmark
-(O13), data requirements (N10).
+Done: N02, N09, N10, O02-O06, O08-O15, F02-F05, F07-F21 (release workflow written, never run).
+`web/export_web.py` and `memo/render.py` were not created: `pipelines/run.py` builds both.
 
-Real benchmark, 7 days from 2026-12-15 08:00 UTC, 1645 objects at 750-900 km:
-1574 of 1720 SOCRATES events matched; 146 missed; 157 extra. Only 5 matches used identical
-element sets (agreement below 1 m, 1 ms); no missed event had identical sets.
+Real data: snapshot of 2026-12-16 and SOCRATES benchmark (README). Everything using forecast
+residuals is tested on synthetic data only, including the real-mode path (on synthetic files).
 
-Waiting on founder: historical element sets (docs/data_requirements.md).
-Next: O14, O15, F02 onward on synthetic fixtures.
+Open: founder history download (O07), annual model approval (F06), pin riskcore (F01),
+tag/deploy (F22, F23), redistribution rights, project licence, independent peer review (A1).
+
+After history arrives: check the loader on the emailed CSV header, run `pipelines/run.py`,
+inspect realism by lead bin and the manoeuvre exclusion count, then update README and memo.
