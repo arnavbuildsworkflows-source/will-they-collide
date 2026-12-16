@@ -52,12 +52,14 @@ class CovarianceModel:
 
 
 def fit_covariance(train: pd.DataFrame, min_cases: int = MIN_CASES) -> CovarianceModel:
+    """Objects in the "targeted" group get their own entries but never enter a pooled one."""
     usable = train[~train.manoeuvre]
     usable = usable.assign(bin=usable.lead_days.map(lead_bin)).dropna(subset=["bin"])
     entries = {}
     for index, rows in usable.groupby("bin"):
-        if len(rows) >= min_cases:
-            entries[None, int(index)] = _entry(rows, "pooled")
+        pool = rows[rows.group != "targeted"] if "group" in rows else rows
+        if len(pool) >= min_cases:
+            entries[None, int(index)] = _entry(pool, "pooled")
         for cat_id, own in rows.groupby("id"):
             if len(own) >= min_cases:
                 entries[int(cat_id), int(index)] = _entry(own, "object")
