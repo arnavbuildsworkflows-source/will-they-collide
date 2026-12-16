@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "will-they-collide"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = ["diversification-fails", "numpy", "pandas", "scipy", "sgp4"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv.sources]
+diversification-fails = { path = "../diversification-fails", editable = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
