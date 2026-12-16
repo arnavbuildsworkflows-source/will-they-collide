@@ -26,7 +26,7 @@ def elements_from_state(r: np.ndarray, v: np.ndarray) -> dict:
 
     nu = angle(ecc, r)
     anomaly = 2 * np.arctan2(np.sqrt(1 - e) * np.sin(nu / 2), np.sqrt(1 + e) * np.cos(nu / 2))
-    degrees = lambda x: float(np.degrees(x) % 360)  # noqa: E731
+    degrees = lambda x: float(np.degrees(x) % 360)
     return {
         "a_km": float(1 / (2 / radius - v @ v / MU)),
         "e": float(e),

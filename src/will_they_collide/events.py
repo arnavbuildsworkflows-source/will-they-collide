@@ -29,7 +29,7 @@ def find_events(
     rows = []
     for i, j, guess in screen(states_at, duration_s, threshold_km):
 
-        def relative(t: float):
+        def relative(t: float, i: int = i, j: int = j):
             jd, fraction = julian(at(t))
             _, r1, v1 = sats[i].sgp4(jd[0], fraction[0])
             _, r2, v2 = sats[j].sgp4(jd[0], fraction[0])

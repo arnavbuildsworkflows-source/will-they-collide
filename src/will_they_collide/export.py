@@ -42,7 +42,7 @@ def export(result: dict, out_path: Path, commit: str, release: str = "unreleased
     )
     fleet = insurance["assumptions"]
     stress = f"collision hazard x{fleet['multiplier']:g} in the {fleet['stress_band']} km band (assumed)"
-    pick = lambda d: {"el": d["el"], "var995": d["var995"]}  # noqa: E731
+    pick = lambda d: {"el": d["el"], "var995": d["var995"]}
     payload = {
         "epoch": result["epoch"],
         "objects": result["objects"],

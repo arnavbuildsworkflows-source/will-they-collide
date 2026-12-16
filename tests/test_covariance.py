@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import pytest
 
 from will_they_collide.covariance import fit_covariance, split_by_time
 

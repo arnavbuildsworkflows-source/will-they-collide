@@ -2,7 +2,7 @@
 
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -16,13 +16,13 @@ RAW, OUT = ROOT / "data" / "raw", ROOT / "data" / "processed"
 
 
 def population() -> pd.DataFrame:
-    retrieved = datetime.now(timezone.utc)
+    retrieved = datetime.now(UTC)
     return latest_in_band([read_omm(p, retrieved)[0] for p in sorted(RAW.glob("gp_*.csv"))], 750, 900)
 
 
 def main(days: float = 7.0) -> None:
     elements = population()
-    report = read_socrates(sorted(RAW.glob("socrates_*.csv"))[-1])
+    report = read_socrates(max(RAW.glob("socrates_*.csv")))
     start = report.tca.min().floor("min")
     began = time.time()
     ours = find_events(elements, start, days * 86400, 5.0)
@@ -30,7 +30,7 @@ def main(days: float = 7.0) -> None:
     reference = report[report.id1.isin(ids) & report.id2.isin(ids)]
     reference = reference[reference.tca <= start + pd.Timedelta(days=days)]
     # SOCRATES screens active satellites against everything, so compare like with like
-    active = set(pd.read_csv(sorted(RAW.glob("gp_active_*.csv"))[-1]).NORAD_CAT_ID)
+    active = set(pd.read_csv(max(RAW.glob("gp_active_*.csv"))).NORAD_CAT_ID)
     result = match(ours[ours.id1.isin(active) | ours.id2.isin(active)], reference)
     epochs = elements.set_index("NORAD_CAT_ID").EPOCH
     identical = same_elements(result.matched.assign(tca=result.matched.tca_ref), epochs)

@@ -3,7 +3,7 @@
 import hashlib
 import json
 import platform
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
@@ -25,7 +25,7 @@ def real_inputs(raw: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp, fl
     snapshots = sorted(raw.glob("gp_*.csv"))
     if not history_files or not snapshots:
         raise SystemExit("missing orbit history or snapshots; see docs/data_requirements.md")
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     history = pd.concat([read_omm(p, now)[0] for p in history_files])
     history = history.drop_duplicates(["NORAD_CAT_ID", "EPOCH"])
     elements = latest_in_band([read_omm(p, now)[0] for p in snapshots], *BAND_KM)
@@ -49,7 +49,7 @@ def run(
     result = {
         "mode": mode,
         "source": source,
-        "generated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "inputs": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
         "versions": {"python": platform.python_version()} | {p: version(p) for p in PACKAGES},
         **result,

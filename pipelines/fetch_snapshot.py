@@ -5,7 +5,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from will_they_collide.snapshot import fetch
@@ -36,7 +36,7 @@ def get(url: str) -> tuple[int, bytes]:
 
 def main(names: list[str]) -> None:
     for name in names or SOURCES:
-        path = fetch(name, SOURCES[name], RAW, get, datetime.now(timezone.utc))
+        path = fetch(name, SOURCES[name], RAW, get, datetime.now(UTC))
         print(name, path.name, path.stat().st_size)
         time.sleep(3)
 

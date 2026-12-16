@@ -1,11 +1,11 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from fixtures_omm import row, write
 
 from will_they_collide.load import read_omm
 
-RETRIEVED = datetime(2026, 1, 3, tzinfo=timezone.utc)
+RETRIEVED = datetime(2026, 1, 3, tzinfo=UTC)
 
 
 def test_keeps_two_epochs_and_flags_exact_duplicate(tmp_path):

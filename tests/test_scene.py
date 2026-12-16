@@ -5,7 +5,7 @@ from fixtures_omm import row, write
 
 from will_they_collide.events import find_events
 from will_they_collide.load import read_omm
-from will_they_collide.scene import approach, ellipse, elements_from_state
+from will_they_collide.scene import approach, elements_from_state, ellipse
 
 
 @pytest.mark.parametrize("e,i,raan,argp,nu", [(0.1, 51.6, 40.0, 70.0, 100.0), (0.01, 98.0, 300.0, 250.0, 310.0)])
