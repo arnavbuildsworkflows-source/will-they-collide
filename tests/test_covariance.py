@@ -44,3 +44,9 @@ def test_thin_object_falls_back_to_pooled():
     assert model.lookup(1, 0.5).scope == "object"
     assert model.lookup(2, 0.5).scope == "pooled"
     assert model.lookup(2, 0.5).n == 100
+
+
+def test_entries_report_distinct_targets_behind_the_row_count():
+    once = synthetic(40)
+    entry = fit_covariance(pd.concat([once, once])).lookup(1, 0.5)
+    assert entry.n == 2 * entry.targets

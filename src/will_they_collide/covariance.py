@@ -18,6 +18,7 @@ class Entry:
     n: int
     scope: str  # "object" or "pooled"
     singular: bool
+    targets: int | None = None  # distinct (object, newer set) behind n dependent rows
 
 
 def lead_bin(lead_days: float) -> int | None:
@@ -36,7 +37,8 @@ def _entry(rows: pd.DataFrame, scope: str) -> Entry:
     cov = np.cov(values, rowvar=False, ddof=1)
     eigen = np.linalg.eigvalsh(cov)
     singular = bool(eigen[0] <= 1e-10 * eigen[-1])
-    return Entry(values.mean(axis=0), cov, len(rows), scope, singular)
+    targets = len(rows[["id", "newer"]].drop_duplicates())
+    return Entry(values.mean(axis=0), cov, len(rows), scope, singular, targets)
 
 
 @dataclass(frozen=True)

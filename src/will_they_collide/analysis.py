@@ -123,7 +123,7 @@ def analyse(
             "ellipse": ellipse(cov), "pc_2d": float(probability[top]), "pc_mc": check.estimate,
             "mc_samples": check.draws, "mc": asdict(check),
             "mc_agrees": check.agrees(float(probability[top])),
-            "covariance": [{"scope": e.scope, "cases": e.n} for e in sides],
+            "covariance": [{"scope": e.scope, "cases": e.n, "targets": e.targets} for e in sides],
             "approach": approach(primary, secondary, event.tca),
         },
         "realism": {

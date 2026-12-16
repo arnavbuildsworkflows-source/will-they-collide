@@ -32,7 +32,8 @@ def findings(result: dict) -> list[Finding]:
         Finding(
             "Covariance source for the featured event",
             f"{scopes.count('object')} object-specific, {scopes.count('pooled')} pooled (training cases "
-            f"{' and '.join(str(c['cases']) for c in event['covariance'])}); "
+            f"{' and '.join(str(c['cases']) for c in event['covariance'])}, from "
+            f"{' and '.join(str(c.get('targets', 'n/a')) for c in event['covariance'])} distinct targets); "
             f"events without a probability: {unavailable or 'none'}; "
             f"{counts.get('events_at_window_endpoint', 0)} at a screening-window endpoint",
             "watch" if "pooled" in scopes else "pass",
