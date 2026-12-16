@@ -1,6 +1,7 @@
 """Match screened events against a dated SOCRATES report."""
 
 import hashlib
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -73,6 +74,24 @@ def same_elements(report: pd.DataFrame, epochs: pd.Series, tolerance_s: float = 
 
 def input_hashes(paths) -> dict[str, str]:
     return {Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in paths}
+
+
+def stage_inputs(listing: Path, raw: Path, staging: Path) -> list[Path]:
+    """Copy exactly the files whose SHA-256 is listed (first field of each line) into staging."""
+    wanted = [line.split()[0] for line in Path(listing).read_text().splitlines() if line.strip()]
+    found = {digest: name for name, digest in input_hashes(sorted(Path(raw).glob("*.csv"))).items()}
+    missing = [digest for digest in wanted if digest not in found]
+    if missing:
+        raise ValueError(f"no file in {raw} matches: {', '.join(missing)}")
+    names = {found[digest] for digest in wanted}
+    others = sorted(p.name for p in Path(staging).glob("*") if p.name not in names)
+    if others:
+        raise ValueError(f"staging folder holds other files: {', '.join(others)}")
+    Path(staging).mkdir(parents=True, exist_ok=True)
+    staged = [Path(shutil.copyfile(Path(raw) / name, Path(staging) / name)) for name in sorted(names)]
+    if sorted(input_hashes(staged).values()) != sorted(wanted):
+        raise ValueError("staged copies do not match the recorded hashes")
+    return staged
 
 
 def read_socrates(path) -> pd.DataFrame:
