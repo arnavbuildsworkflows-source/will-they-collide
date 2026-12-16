@@ -13,6 +13,14 @@ from will_they_collide.residuals import ric_basis
 MIN_REL_SPEED = 0.05  # km/s
 
 
+class Unsupported(ValueError):
+    """A case outside the model's domain; `code` is the reason recorded for it."""
+
+    def __init__(self, code: str, message: str):
+        super().__init__(message)
+        self.code = code
+
+
 @dataclass(frozen=True)
 class Encounter:
     miss: np.ndarray  # km, in plane coordinates
@@ -25,7 +33,7 @@ def encounter(r1, v1, cov1_ric, r2, v2, cov2_ric) -> Encounter:
     relative, velocity = np.subtract(r2, r1), np.subtract(v2, v1)
     speed = np.linalg.norm(velocity)
     if speed < MIN_REL_SPEED:
-        raise ValueError("relative velocity too small for an encounter plane")
+        raise Unsupported("slow_relative_velocity", "relative velocity too small for an encounter plane")
     normal = velocity / speed
     across = relative - (relative @ normal) * normal
     if np.linalg.norm(across) < 1e-9:  # head-on: any perpendicular direction will do

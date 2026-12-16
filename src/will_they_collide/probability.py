@@ -10,32 +10,72 @@ from scipy.integrate import quad
 from scipy.special import ndtr
 
 from will_they_collide.covariance import MIN_CASES, CovarianceModel, fit_covariance
-from will_they_collide.plane import encounter
+from will_they_collide.plane import Unsupported, encounter
 from will_they_collide.realism import assess
 from will_they_collide.residuals import ric_basis
 
 HARD_BODY_RADIUS_KM = 0.010
 
 
-def pc_2d(miss, cov, radius: float) -> float:
-    """Gaussian mass in the disc of given radius at the origin, mean at the miss vector."""
-    if radius == 0:
+# supported range of the principal standard deviations relative to the disc radius
+SIGMA_RANGE = (1e-6, 1e7)
+MAX_SIGMA_RATIO = 1e6
+TAIL = 40.0  # standard deviations beyond which the density is zero in double precision
+BREAKS = np.array([-8.0, -4.0, -1.0, 0.0, 1.0, 4.0, 8.0])
+
+
+def _strips(mu, sigma, radius: float) -> float:
+    """Integrate strips along the first principal axis, split where the integrand is sharp."""
+    low, high = max(-radius, mu[0] - TAIL * sigma[0]), min(radius, mu[0] + TAIL * sigma[0])
+    if low >= high:
         return 0.0
-    values, vectors = np.linalg.eigh(np.asarray(cov, dtype=float))
-    if values[0] <= 0:
-        raise ValueError("covariance is not positive definite")
-    mu, sigma = vectors.T @ np.asarray(miss, dtype=float), np.sqrt(values)
+    edge = np.abs(mu[1]) + BREAKS * sigma[1]  # where the strip end crosses the second-axis mass
+    edge = np.sqrt(radius**2 - edge[(edge > 0) & (edge < radius)] ** 2)
+    scale = [sigma[0] / max(1.0, abs(end - mu[0]) / sigma[0]) for end in (low, high)]
+    steep = np.array([1.0, 4.0, 16.0])  # a density tail cut by the disc decays on this scale
+    points = np.concatenate(
+        [mu[0] + BREAKS * sigma[0], edge, -edge, low + steep * scale[0], high - steep * scale[1]]
+    )
 
     def strip(angle: float) -> float:
         # x = radius sin(angle) removes the square-root singularity at the disc edge
         x, half = radius * np.sin(angle), radius * np.cos(angle)
         density = np.exp(-0.5 * ((x - mu[0]) / sigma[0]) ** 2) / (sigma[0] * np.sqrt(2 * np.pi))
-        low, high = (-half - mu[1]) / sigma[1], (half - mu[1]) / sigma[1]
-        if low > 0:  # use the lower tail to keep precision
-            low, high = -high, -low
-        return density * (ndtr(high) - ndtr(low)) * half
+        lower, upper = (-half - mu[1]) / sigma[1], (half - mu[1]) / sigma[1]
+        if lower > 0:  # use the lower tail to keep precision
+            lower, upper = -upper, -lower
+        return density * (ndtr(upper) - ndtr(lower)) * half
 
-    return float(quad(strip, -np.pi / 2, np.pi / 2, epsabs=0, epsrel=1e-11, limit=200)[0])
+    start, end = np.arcsin(low / radius), np.arcsin(high / radius)
+    inner = np.unique(np.arcsin(points[(points > low) & (points < high)] / radius))
+    value, error = quad(
+        strip, start, end, points=inner, epsabs=0, epsrel=1e-10, limit=500, full_output=1
+    )[:2]
+    if error > 1e-7 * value + 1e-20:
+        raise Unsupported("integration_not_converged", "probability integral did not converge")
+    return float(value)
+
+
+def pc_2d(miss, cov, radius: float) -> float:
+    """Gaussian mass in the disc of given radius at the origin, mean at the miss vector."""
+    miss, cov = np.asarray(miss, dtype=float), np.asarray(cov, dtype=float)
+    if not (np.isfinite(miss).all() and np.isfinite(cov).all() and 0 <= radius < np.inf):
+        raise Unsupported("invalid_input", "miss, covariance and radius must be finite")
+    if not np.allclose(cov, cov.T, rtol=1e-9, atol=0):
+        raise Unsupported("invalid_input", "covariance is not symmetric")
+    if radius == 0:
+        return 0.0
+    values, vectors = np.linalg.eigh(cov)
+    if values[0] <= 0:
+        raise Unsupported("unsupported_covariance", "covariance is not positive definite")
+    mu, sigma = vectors.T @ miss, np.sqrt(values)
+    low, high = SIGMA_RANGE
+    if sigma[0] < low * radius or sigma[1] > high * radius or sigma[1] > MAX_SIGMA_RATIO * sigma[0]:
+        raise Unsupported("unsupported_covariance", "standard deviations outside the supported range")
+    value, other = _strips(mu, sigma, radius), _strips(mu[::-1], sigma[::-1], radius)
+    if abs(value - other) > 1e-6 * max(value, other) + 1e-20:
+        raise Unsupported("integration_not_converged", "the two integration orders disagree")
+    return min(value, 1.0)
 
 
 class CollisionModel(RiskModel):
