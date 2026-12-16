@@ -16,13 +16,14 @@ def simulate_losses(fleet: pd.DataFrame, draws: int, seed: int = 20261215, rho: 
     check(fleet)
     if not 0 <= rho < 1:
         raise ValueError("rho must be in [0, 1)")
-    common, own = stream(seed, "common"), stream(seed, "own")
+    common = stream(seed, "common")
+    own = [stream(seed, "own", sat) for sat in fleet.sat_id]
     threshold = norm.ppf(fleet.annual_pc.to_numpy())
     severity = (fleet.loss_share * fleet.insured_value).to_numpy()
     losses = []
     for start in range(0, draws, CHUNK):
         n = min(CHUNK, draws - start)
-        shock = own.standard_normal((n, len(fleet)))
+        shock = np.column_stack([rng.standard_normal(n) for rng in own])
         latent = np.sqrt(rho) * common.standard_normal((n, 1)) + np.sqrt(1 - rho) * shock
         losses.append((latent < threshold) @ severity)
     return np.concatenate(losses)
