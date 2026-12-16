@@ -1,0 +1,43 @@
+# Frames, units and study definitions
+
+Fixed before any residual or probability result was computed.
+
+## Time and frames
+- All epochs and times are UTC. GP `EPOCH` is the observation epoch of the element set; the
+  retrieval time is stored separately and is never used as an orbital time.
+- SGP4 (WGS-72 constants) returns position (km) and velocity (km/s) in TEME.
+  States are only compared or differenced in TEME at the same instant.
+- Local RIC axes from a reference state (r, v): radial R = r/|r|, cross-track C = (r x v)/|r x v|,
+  along-track I = C x R. Vectors are ordered (radial, along-track, cross-track).
+
+## Sizes and screening
+- Combined hard-body radius: 10 m = 0.010 km (assumption D17, sensitivity 5 m to 20 m).
+- Study band: mean altitude a - 6378.135 km within 750 km to 900 km. A pair is screened only if
+  their perigee-apogee ranges overlap within the screening distance.
+- Screening horizon 7 days, report threshold 5 km (matching SOCRATES).
+
+## Benchmark tolerances
+Match on the unordered catalogue-number pair with TCA within 10 s. Reported differences: miss
+distance (km) and relative speed (km/s). Agreement target for matched events: miss within 0.1 km
+and speed within 0.01 km/s, when both sides use the same element sets. Differences in element
+sets are reported, not tuned away.
+
+## Forecast residuals
+- Residual = older element set propagated to the newer epoch, minus the newer set's state at its
+  own epoch, in RIC of the newer state. The newer GP state is a proxy, not truth.
+- Lead bins (days): (0, 1], (1, 2], (2, 3], (3, 5], (5, 7].
+- Exclusion fixed in advance: a newer/older pair whose semi-major axis differs by more than 1 km
+  is treated as a suspected manoeuvre or reboost and excluded, and counted.
+- Split: by time. Cases whose newer epoch is before the cut date train; later cases are held out.
+  The cut is the date that places 70% of the observation span in training.
+- Bias: the training mean residual is removed; covariance uses the unbiased (n-1) estimator.
+- A bin needs at least 30 training cases, otherwise it is unavailable (not promoted).
+- Overlapping leads make residuals dependent; effective sample size is below the case count.
+
+## Exclusions
+Records with missing or non-finite elements, decayed objects and SGP4 errors are rejected and
+counted. Missing values are never filled.
+
+## Insurance
+Fleet size, insured values, loss share and annual collision probability are all assumed,
+illustrative inputs. A per-encounter probability is never converted into an annual probability.
