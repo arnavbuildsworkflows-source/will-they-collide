@@ -39,3 +39,20 @@ def test_lead_limit_and_manoeuvre_exclusion(tmp_path):
     ]
     result = residuals(load(tmp_path, *rows))
     assert list(result.manoeuvre) == [True]
+
+
+def test_a_pair_that_cannot_be_propagated_is_counted_not_fatal(tmp_path, monkeypatch):
+    import will_they_collide.residuals as module
+
+    rows = [row(epoch=f"2026-01-0{d}T00:00:00.000000") for d in (1, 2, 3)]
+    history = load(tmp_path, *rows)
+    real = module.states
+
+    def fail_oldest(sat, times):
+        if sat.jdsatepoch + sat.jdsatepochF < 2461042 and len(times) and times[0].day == 3:
+            raise ValueError("SGP4 error 6")
+        return real(sat, times)
+
+    monkeypatch.setattr(module, "states", fail_oldest)
+    result = residuals(history)
+    assert len(result) == 2 and result.attrs["pairs_not_propagated"] == 1

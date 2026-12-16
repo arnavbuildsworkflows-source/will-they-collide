@@ -103,6 +103,7 @@ def analyse(
             "events_at_window_endpoint": int(events.at_endpoint.sum()),
             "objects_not_propagated": min(len(elements), SCENE_OBJECTS) - len(objects),
             "events_epoch_after_tca": int(table[["lead1", "lead2"]].isna().any(axis=1).sum()),
+            "residual_pairs_not_propagated": history.attrs.get("pairs_not_propagated", 0),
             "train_cases": len(train), "test_cases": len(test), "unscored_cases": realism.unscored,
         },
         "split_cut": cut.isoformat(),

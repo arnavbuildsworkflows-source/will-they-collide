@@ -27,21 +27,32 @@ def semi_major_axis(mean_motion: pd.Series) -> pd.Series:
 
 def residuals(history: pd.DataFrame) -> pd.DataFrame:
     """One row per (object, older set, newer set) with 0 < lead <= 7 days."""
-    rows = []
+    rows, failed = [], 0
     for cat_id, group in history.sort_values("EPOCH").groupby("NORAD_CAT_ID"):
         sats = [satrec(record) for _, record in group.iterrows()]
         axis = semi_major_axis(group.MEAN_MOTION).to_numpy()
         epochs = pd.DatetimeIndex(group.EPOCH)
         for new in range(1, len(group)):
-            r, v = states(sats[new], epochs[new : new + 1])
+            try:
+                r, v = states(sats[new], epochs[new : new + 1])
+            except ValueError:
+                failed += int(sum(0 < (epochs[new] - e).days + (epochs[new] - e).seconds / 86400 <= MAX_LEAD_DAYS
+                                  for e in epochs[:new]))
+                continue
             basis = ric_basis(r[0], v[0])
             for old in range(new):
                 lead = (epochs[new] - epochs[old]).total_seconds() / 86400
                 if not 0 < lead <= MAX_LEAD_DAYS:
                     continue
-                predicted, _ = states(sats[old], epochs[new : new + 1])
+                try:
+                    predicted, _ = states(sats[old], epochs[new : new + 1])
+                except ValueError:
+                    failed += 1
+                    continue
                 radial, along, cross = basis @ (predicted[0] - r[0])
                 manoeuvre = bool(abs(axis[new] - axis[old]) > MANOEUVRE_KM)
                 rows.append((cat_id, epochs[old], epochs[new], lead, radial, along, cross, manoeuvre))
     names = ["id", "older", "newer", "lead_days", "radial", "along", "cross", "manoeuvre"]
-    return pd.DataFrame(rows, columns=names)
+    result = pd.DataFrame(rows, columns=names)
+    result.attrs["pairs_not_propagated"] = failed
+    return result
