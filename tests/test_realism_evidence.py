@@ -5,7 +5,7 @@ from test_covariance import synthetic
 
 from will_they_collide.covariance import CovarianceModel, Entry, fit_covariance, split_by_time
 from will_they_collide.export import export, headline
-from will_they_collide.memo import findings
+from will_they_collide.memo import findings, write_memo
 from will_they_collide.pipeline import run
 from will_they_collide.realism import assess
 
@@ -62,3 +62,9 @@ def test_export_refuses_a_share_whose_test_is_unavailable(demo_result, tmp_path)
     bad = demo_result | {"realism": demo_result["realism"] | {"verdict": "unavailable"}}
     with pytest.raises(ValueError, match="realism"):
         export(bad, tmp_path / "x.json", commit="0" * 40)
+
+
+def test_memo_can_be_written_with_no_scored_held_out_case(demo_result, tmp_path):
+    empty = demo_result["realism"] | {"share": None, "n": 0, "verdict": "unavailable",
+                                      "evidence": "insufficient", "by_bin": [], "by_scope": []}
+    assert write_memo(demo_result | {"realism": empty}, tmp_path / "memo.pdf").exists()

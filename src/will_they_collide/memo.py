@@ -5,6 +5,10 @@ from pathlib import Path
 from riskcore.report import Finding, Scorecard, TestResult, render_memo
 
 
+def share_text(share: float | None) -> str:
+    return "unavailable" if share is None else f"{share:.1%}"
+
+
 def realism_counts(realism: dict) -> str:
     bins = ", ".join(f"{r['bin']}: {r['n']}/{r['targets']}" for r in realism["by_bin"]) or "none"
     scopes = ", ".join(f"{r['scope']} {r['share']:.1%} of {r['n']}" for r in realism["by_scope"]) or "none"
@@ -49,7 +53,7 @@ def findings(result: dict) -> list[Finding]:
         ),
         Finding(
             "Covariance realism (held out)",
-            f"{realism['share']:.1%} inside the 95% bound (raw rule: {realism['verdict']}), "
+            f"{share_text(realism['share'])} inside the 95% bound (raw rule: {realism['verdict']}), "
             f"n={realism['n']}; evidence {realism['evidence']}; {realism_counts(realism)}",
             "unavailable" if realism["evidence"] == "insufficient" else realism["verdict"],
             "The newer element set is a proxy for truth and overlapping leads are dependent, so the "
@@ -91,7 +95,7 @@ def write_memo(result: dict, path: Path) -> Path:
     card = Scorecard(
         f"SGP4 residual covariance (percentage rule only; evidence {realism['evidence']})",
         [TestResult("coverage_95", realism["share"], None, "|share-0.95|<=0.03", realism["verdict"])],
-        realism["rating"],
+        "watch" if realism["verdict"] == "unavailable" else realism["rating"],
     )
     sections = {
         "Question": f"{label}What is the highest single-encounter collision probability found, is the uncertainty behind "
