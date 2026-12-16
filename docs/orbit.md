@@ -48,10 +48,25 @@ not that the element sets are identical. Differences are reported, not tuned awa
 
 ## Rating and strength of evidence
 - The rating applies only the percentage rule (within 3 points of 95% passes, up to 8 watches).
-- Evidence is reported separately: "insufficient" below 30 distinct (object, newer set) targets,
-  otherwise "limited". It is never "validated", because dependence between targets and time
-  blocks is not modelled. An insufficient result makes no validation claim in the headline, memo
-  or app. The scene file has no evidence field; the caveat travels in the headline.
+- Evidence level is "insufficient" below 30 distinct (object, newer set) targets, otherwise
+  "limited". It is never "validated", because dependence is not modelled. An insufficient result
+  makes no validation claim in the headline, memo or app.
+- Coverage at 50/90/95/99% by lead bin is reported for the covariance as applied, for
+  object-specific entries and for the pooled estimate on every held-out case, with counts and
+  intervals from resampling objects or 7-day blocks. The provisional minima are listed in
+  [calibration_plan.md](calibration_plan.md); they do not change the rating.
+- `scene3_orbit/1.1` carries `realism.evidence`, `realism.coverage` and `scope`;
+  `featured_probability_validated` is always false. 1.0 files are still accepted by
+  `export.read_scene`.
+
+## Hard-body radius sensitivity
+The featured probability is also computed for 5 m and 20 m combined radius, on the same miss
+vector and covariance, and shown in the memo and app.
+
+## Private outputs
+A real run writes results, memo and scene to `output/production/` only and refuses `web`, `docs`,
+`public` and `static` folders. Earlier real outputs are moved to `output/production/previous/`,
+not deleted.
 
 ## Exclusions
 Records with missing or non-finite elements, decayed objects and SGP4 errors are rejected and

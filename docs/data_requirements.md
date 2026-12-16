@@ -18,25 +18,34 @@ Access rules (usage policy and data pages, read 2026-12-15): download each GP up
 200 stop all querying and investigate. No redistribution terms were stated on the pages read,
 which is not permission.
 
-**Before submitting**, read [sampling_proposal.md](sampling_proposal.md): the objects below are a
-targeted sample and cannot support a claim about the whole band.
+**Before submitting**, read [sampling_proposal.md](sampling_proposal.md) and
+[calibration_plan.md](calibration_plan.md) and approve the sample and dates. The ID lists are in
+gitignored `data/processed/sampling/` (create them with
+`uv run python pipelines/sample_history.py`; it refuses to replace an existing sample).
 
-Submit four requests, format **CSV**:
+### Step 1: a one-object, one-month loader test
+Request only the first number in `targeted_ids.txt` (a targeted object, so no representative data
+is exposed), format **CSV**, 2026-09-15 to 2026-10-14. Save the attachment unedited as
+`data/raw/loader_test/one.csv` (not under `history/`, which real runs read). Then:
 
-| Request | Catalogue numbers (paste the file) | Start | Stop | Save attachments as |
+    uv run python -c "from datetime import UTC,datetime; from pathlib import Path; from will_they_collide.load import read_omm; f,d=read_omm(Path('data/raw/loader_test/one.csv'), datetime.now(UTC)); print(len(f),'records',d,'duplicates',f.EPOCH.min(),f.EPOCH.max()); print(list(f.columns))"
+
+It should print a record count and dates inside the month. If it fails, send back the header line
+and the error. Check also whether a creation or publication time column is present.
+
+### Step 2: six requests, format **CSV**, only after step 1 works
+| Request | Paste the file | Start | Stop | Save as |
 |---|---|---|---|---|
-| 1 | `docs/history_ids_1.txt` | 2026-09-15 | 2026-10-31 | `data/raw/history/ids1_a.csv` |
-| 2 | `docs/history_ids_1.txt` | 2026-11-01 | 2026-12-15 | `data/raw/history/ids1_b.csv` |
-| 3 | `docs/history_ids_2.txt` | 2026-09-15 | 2026-10-31 | `data/raw/history/ids2_a.csv` |
-| 4 | `docs/history_ids_2.txt` | 2026-11-01 | 2026-12-15 | `data/raw/history/ids2_b.csv` |
+| 1 | `representative_ids_1.txt` | 2026-09-15 | 2026-11-15 | `data/raw/history/rep1_dev.csv` |
+| 2 | `representative_ids_2.txt` | 2026-09-15 | 2026-11-15 | `data/raw/history/rep2_dev.csv` |
+| 3 | `targeted_ids.txt` | 2026-09-15 | 2026-11-15 | `data/raw/history/targeted_dev.csv` |
+| 4 | `representative_ids_1.txt` | 2026-11-23 | 2026-12-15 | `data/raw/history/rep1_holdout.csv` |
+| 5 | `representative_ids_2.txt` | 2026-11-23 | 2026-12-15 | `data/raw/history/rep2_holdout.csv` |
+| 6 | `targeted_ids.txt` | 2026-11-23 | 2026-12-15 | `data/raw/history/targeted_holdout.csv` |
 
-Expected size is roughly 9,000 records per request (assumes about two element sets per object
-per day; if a request is truncated at 20,000, halve its date range). Keep the files unedited.
-The loader expects the OMM CSV column names used by CelesTrak's `gp.php`; I have not seen an
-emailed file, so send one header line back if loading fails.
-
-The 200 objects are those in the closest benchmark encounters of the study band (750-900 km):
-100 debris and 100 others, so that featured events have their own history.
+Do not request 2027 dates until the final period has ended. If a request is truncated at 20,000
+records, halve its date range. Keep the files unedited. Do not run the real pipeline on them until
+the fixed periods in the calibration plan are implemented.
 
 Alternative: Space-Track `gp_history`. It needs an account and acceptance of its user
 agreement, which restricts redistribution. That is your decision; nothing here assumes it.
@@ -48,5 +57,5 @@ allow a first, smaller realism test even without the historical request.
 
 ## Before publishing
 Cite CelesTrak. Confirm that publishing about 1,500 element sets in `scene3_orbit.json` is
-acceptable under its terms; the usage policy read on 2026-12-15 governs access and does not
+acceptable (real scenes are now written only to gitignored `output/production/`) under its terms; the usage policy read on 2026-12-15 governs access and does not
 grant redistribution rights.

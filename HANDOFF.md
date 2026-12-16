@@ -16,12 +16,19 @@ After history arrives: check the loader on the emailed CSV header, run `pipeline
 inspect realism by lead bin and the manoeuvre exclusion count, then update README and memo.
 
 ## Audit remediation (O1 to O6)
-Repaired locally with synthetic tests. Still open:
-- Rerun the archived SOCRATES comparison (`pipelines/benchmark_socrates.py 7`); the published
-  counts predate the matching fix.
-- Decide the sampling objective (`docs/sampling_proposal.md`) before requesting history.
-- Recommend `scene3_orbit/1.1` with a realism evidence field. The new optional event fields were
-  added under 1.0; PRD says schema changes bump the version.
-- Not done: time-block and object-aware uncertainty; covariance minimum still counts dependent
-  rows; 5 m to 20 m radius sensitivity (D17) is not implemented; conflicting history records for
-  one object and epoch across files are dropped without a count (`pipeline.real_inputs`).
+Repaired with synthetic tests.
+
+## Phase 4: data readiness
+Done: benchmark replayed on the five checksum-matched files (`output/benchmark_replay/`,
+1,574 matched, 146 missed, 157 extra); sampling frame checked and seeded sample drawn
+(`data/processed/sampling/`); request instructions; coverage by estimator and lead with
+provisional minima; scene 1.1; radius sensitivity; real outputs private.
+
+Before any run on real history:
+- implement the fixed periods and as-of availability in `docs/calibration_plan.md`
+  (the pipeline still splits at 70% and has no publication time);
+- founder approval of sample, dates and minima.
+
+Also open: design weights are recorded but not applied in reports; the covariance minimum still
+counts dependent rows; a fuller frame needs a full catalogue; redistribution of the committed
+`docs/history_ids_*.txt` and of aggregate counts is unconfirmed; riskcore is not pinned.

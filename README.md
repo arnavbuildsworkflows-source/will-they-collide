@@ -1,12 +1,13 @@
 # will-they-collide
 
-Screening 1,645 real objects at 750-900 km for seven days from 2026-12-15 08:00 UTC reproduces
-1,574 of the 1,720 close approaches (within 5 km) that CelesTrak SOCRATES reported for those
-objects. 146 were missed and 157 extra events involve an active satellite. These counts predate
-a correction to how repeated encounters of one pair are matched, and have not been rerun. An
-earlier statement about how many matches used the same element sets is withdrawn: the
-comparison detached object ages from their identifiers, and the report's rounded ages can show
-approximate epoch agreement only. The cause of the differences is not established.
+Screening 1,645 objects of the archived groups at 750-900 km for seven days from 2026-12-15
+08:00 UTC reproduces 1,574 of the 1,720 close approaches (within 5 km) that CelesTrak SOCRATES
+reported for those objects. 146 were missed and 157 extra events involve an active satellite.
+Rerun after the matching correction on the five checksum-matched files. Only 6 matches have
+element epochs on both sides within 100 s of SOCRATES' rounded ages (approximate agreement, not
+proof of identical elements); for those, the largest differences are under 0.001 km in miss
+distance and 0.001 km/s in speed. The cause of the other differences is not established. These
+objects are not the whole band ([frame](docs/sampling_proposal.md)).
 
 **Not yet validated on real data:** covariance realism, collision probability and everything
 built on them. They need historical element sets ([what to obtain](docs/data_requirements.md)).
@@ -33,7 +34,8 @@ Needs Python 3.12, [uv](https://docs.astral.sh/uv/) and the sibling repository
     uv run python pipelines/run.py --demo      # output/demo/: result, scene JSON, memo
     uv run streamlit run app/streamlit_app.py
     uv run python pipelines/fetch_snapshot.py   # real snapshot; read the CelesTrak policy first
-    uv run python pipelines/benchmark_socrates.py 7
+    uv run python pipelines/benchmark_socrates.py 7 --inputs docs/benchmark_inputs.txt --out output/benchmark_new
+    uv run python pipelines/sample_history.py   # proposed history ID lists, private
 
 `uv run python pipelines/run.py` (real data) stops until the history files exist. The app and
 memo are local; nothing is published or deployed. The benchmark inputs are not redistributed;
