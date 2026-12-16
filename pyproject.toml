@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "will-they-collide"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["diversification-fails", "numpy", "pandas", "scipy", "sgp4"]
+dependencies = ["diversification-fails", "numpy", "pandas", "plotly", "scipy", "sgp4", "streamlit"]
 
 [dependency-groups]
 dev = ["pytest"]

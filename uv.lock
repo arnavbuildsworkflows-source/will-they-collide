@@ -717,8 +717,10 @@ dependencies = [
     { name = "diversification-fails" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "plotly" },
     { name = "scipy" },
     { name = "sgp4" },
+    { name = "streamlit" },
 ]
 
 [package.dev-dependencies]
@@ -731,8 +733,10 @@ requires-dist = [
     { name = "diversification-fails", editable = "../diversification-fails" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "plotly" },
     { name = "scipy" },
     { name = "sgp4" },
+    { name = "streamlit" },
 ]
 
 [package.metadata.requires-dev]

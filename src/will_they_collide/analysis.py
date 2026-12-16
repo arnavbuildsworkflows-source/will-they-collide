@@ -47,13 +47,19 @@ def scene_objects(elements: pd.DataFrame, epoch: pd.Timestamp, featured: list[in
     return objects
 
 
+def distribution(losses: np.ndarray) -> list[dict]:
+    values, counts = np.unique(losses, return_counts=True)
+    return [{"loss": float(v), "share": float(c / len(losses))} for v, c in zip(values, counts)]
+
+
 def insurance(draws: int) -> dict:
     fleet = make_fleet(BASE["fleet_size"], BASE["insured_value"], BASE["loss_share"], BASE["annual_pc"])
     stressed = stress_band(fleet, STRESS_BAND, STRESS_MULTIPLIER)
+    losses = {"base": simulate_losses(fleet, draws), "stress": simulate_losses(stressed, draws)}
     return {
         "assumptions": BASE | {"stress_band": STRESS_BAND, "multiplier": STRESS_MULTIPLIER},
-        "base": summarise(simulate_losses(fleet, draws)),
-        "stress": summarise(simulate_losses(stressed, draws)),
+        **{name: summarise(x) for name, x in losses.items()},
+        "distribution": {name: distribution(x) for name, x in losses.items()},
         "sensitivity": {k: t.to_dict("records") for k, t in sensitivity(draws=draws).items()},
     }
 
