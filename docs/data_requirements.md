@@ -18,6 +18,9 @@ Access rules (usage policy and data pages, read 2026-12-15): download each GP up
 200 stop all querying and investigate. No redistribution terms were stated on the pages read,
 which is not permission.
 
+**Before submitting**, read [sampling_proposal.md](sampling_proposal.md): the objects below are a
+targeted sample and cannot support a claim about the whole band.
+
 Submit four requests, format **CSV**:
 
 | Request | Catalogue numbers (paste the file) | Start | Stop | Save attachments as |
