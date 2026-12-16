@@ -12,8 +12,8 @@ residuals is tested on synthetic data only, including the real-mode path (on syn
 Open: founder history download (O07), annual model approval (F06), pin riskcore (F01),
 tag/deploy (F22, F23), redistribution rights, project licence, independent peer review (A1).
 
-After history arrives: check the loader on the emailed CSV header, run `pipelines/run.py`,
-inspect realism by lead bin and the manoeuvre exclusion count, then update README and memo.
+After history arrives: check the loader on one object and one month (docs/data_requirements.md).
+Do not run the real pipeline until the items under Phase 4 below are done.
 
 ## Audit remediation (O1 to O6)
 Repaired with synthetic tests.
