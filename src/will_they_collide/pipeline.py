@@ -32,6 +32,17 @@ def label_groups(residual: pd.DataFrame, targeted: set[int] | None) -> pd.DataFr
     return labelled
 
 
+def sampled_targets(folder: Path, requested: set[int]) -> set[int] | None:
+    """The targeted IDs, or None without lists. Unlisted objects may not pass as representative."""
+    paths = [folder / f"{name}_ids.txt" for name in ("representative", "targeted")]
+    if not any(p.exists() for p in paths):
+        return None
+    representative, targeted = ({int(x) for x in p.read_text().split(",")} for p in paths)
+    if extra := requested - representative - targeted:
+        raise ValueError(f"history holds {len(extra)} object(s) outside the sample lists")
+    return targeted
+
+
 def real_inputs(raw: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp, float, list[Path]]:
     history_files = sorted((raw / "history").glob("*.csv"))
     snapshots = sorted(raw.glob("gp_*.csv"))
@@ -44,8 +55,7 @@ def real_inputs(raw: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp, fl
         raise ValueError("history files give conflicting records for one object and epoch")
     elements = latest_in_band([read_omm(p, now)[0] for p in snapshots], *BAND_KM)
     start = elements.EPOCH.max().ceil("h")
-    listed = raw.parent / "processed" / "sampling" / "targeted_ids.txt"
-    targeted = {int(x) for x in listed.read_text().split(",")} if listed.exists() else None
+    targeted = sampled_targets(raw.parent / "processed" / "sampling", set(history.NORAD_CAT_ID))
     return elements, label_groups(residuals(history), targeted), start, 7 * 86400.0, history_files + snapshots
 
 
