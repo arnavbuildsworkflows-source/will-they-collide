@@ -10,7 +10,7 @@ from scipy.integrate import quad
 from scipy.special import ndtr
 
 from will_they_collide.covariance import MIN_CASES, CovarianceModel, fit_covariance
-from will_they_collide.plane import Unsupported, encounter
+from will_they_collide.plane import Encounter, Unsupported, encounter
 from will_they_collide.realism import assess
 from will_they_collide.residuals import ric_basis
 
@@ -89,24 +89,38 @@ class CollisionModel(RiskModel):
         self.covariance = fit_covariance(train, self.min_cases)
         return self
 
-    def event(self, row) -> tuple[np.ndarray, np.ndarray] | None:
-        """(miss, cov) in the encounter plane, or None without a usable covariance.
+    def plane(self, row) -> Encounter:
+        """Bias-corrected encounter plane for one event; raises Unsupported with a reason.
 
         The training mean is a forecast bias, so it is subtracted from each forecast state.
         """
+        if getattr(row, "error", None) == "propagation_error":
+            raise Unsupported("propagation_error", "state could not be propagated")
+        if not np.isfinite([row.lead1, row.lead2]).all():
+            raise Unsupported("no_forecast_lead", "element epoch is not before closest approach")
         sides = []
         for cat_id, lead, r, v in ((row.id1, row.lead1, row.r1, row.v1), (row.id2, row.lead2, row.r2, row.v2)):
             entry = self.covariance.lookup(cat_id, lead)
-            if entry is None or entry.singular:
-                return None
+            if entry is None:
+                raise Unsupported("no_covariance", f"no training covariance for {cat_id} at {lead} days")
+            if entry.singular:
+                raise Unsupported("singular_covariance", f"singular covariance for {cat_id}")
             sides.append((r - ric_basis(r, v).T @ entry.mean, v, entry.cov))
-        plane = encounter(*sides[0], *sides[1])
-        return plane.miss, plane.cov
+        return encounter(*sides[0], *sides[1])
+
+    def score(self, X: pd.DataFrame) -> pd.DataFrame:
+        """pc_2d per row, or NaN with the reason it is unavailable. Never a zero stand-in."""
+        rows = []
+        for row in X.itertuples():
+            try:
+                plane = self.plane(row)
+                rows.append((pc_2d(plane.miss, plane.cov, self.radius_km), None))
+            except Unsupported as error:
+                rows.append((np.nan, error.code))
+        return pd.DataFrame(rows, columns=["pc_2d", "reason"], index=X.index)
 
     def predict(self, X: pd.DataFrame) -> pd.Series:
-        events = [self.event(row) for row in X.itertuples()]
-        values = [np.nan if e is None else pc_2d(*e, self.radius_km) for e in events]
-        return pd.Series(values, index=X.index, name="pc_2d")
+        return self.score(X).pc_2d
 
     def validate(self, test: pd.DataFrame) -> Scorecard:
         return assess(self.covariance, test).scorecard

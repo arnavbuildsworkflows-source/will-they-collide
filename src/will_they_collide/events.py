@@ -8,7 +8,7 @@ from will_they_collide.closest import closest_approach
 from will_they_collide.propagate import julian, satrec
 from will_they_collide.screen import screen
 
-COLUMNS = ["id1", "id2", "tca", "miss_km", "rel_speed_kms"]
+COLUMNS = ["id1", "id2", "tca", "miss_km", "rel_speed_kms", "at_endpoint"]
 
 
 def find_events(
@@ -39,5 +39,5 @@ def find_events(
         best = closest_approach(relative, low, high)
         if best.miss_km <= threshold_km:
             ids = sats[i].satnum, sats[j].satnum
-            rows.append((*ids, at(best.t)[0], best.miss_km, best.rel_speed_kms))
+            rows.append((*ids, at(best.t)[0], best.miss_km, best.rel_speed_kms, best.at_endpoint))
     return pd.DataFrame(rows, columns=COLUMNS)

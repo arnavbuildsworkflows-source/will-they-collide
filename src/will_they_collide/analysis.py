@@ -26,10 +26,14 @@ def event_table(elements: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
     by_id = elements.set_index("NORAD_CAT_ID", drop=False)
     rows = []
     for event in events.itertuples():
-        row = {"id1": event.id1, "id2": event.id2}
+        row = {"id1": event.id1, "id2": event.id2, "error": None}
         for k, cat_id in ((1, event.id1), (2, event.id2)):
             record = by_id.loc[cat_id]
-            r, v = states(satrec(record), pd.DatetimeIndex([event.tca]))
+            try:
+                r, v = states(satrec(record), pd.DatetimeIndex([event.tca]))
+            except ValueError:
+                r = v = np.full((1, 3), np.nan)
+                row["error"] = "propagation_error"
             row |= {f"r{k}": r[0], f"v{k}": v[0]}
             lead = (event.tca - record.EPOCH).total_seconds() / 86400
             row[f"lead{k}"] = lead if lead > 0 else np.nan  # epoch after TCA is not a forecast
@@ -42,7 +46,10 @@ def scene_objects(elements: pd.DataFrame, epoch: pd.Timestamp, featured: list[in
     chosen = pd.concat([elements[first], elements[~first]]).head(SCENE_OBJECTS)
     objects = []
     for _, record in chosen.iterrows():
-        r, v = states(satrec(record), pd.DatetimeIndex([epoch]))
+        try:
+            r, v = states(satrec(record), pd.DatetimeIndex([epoch]))
+        except ValueError:
+            continue  # counted by the caller as objects_not_propagated
         orbit = elements_from_state(r[0], v[0])
         objects.append({"id": int(record.NORAD_CAT_ID), "name": record.OBJECT_NAME, **orbit, "band": "LEO"})
     return objects
@@ -74,31 +81,39 @@ def analyse(
     model = CollisionModel().fit(train)
     realism = assess(model.covariance, test)
     table = event_table(elements, events)
-    probability = model.predict(table)
+    scored = model.score(table)
+    probability, unscored = scored.pc_2d, scored.reason.value_counts().sort_index()
     if probability.isna().all():
-        raise ValueError("no screened event has a usable covariance; no probability to report")
+        reasons = ", ".join(f"{k}: {n}" for k, n in unscored.items()) or "no screened events"
+        raise ValueError(f"no screened event has a probability to report ({reasons})")
     top = probability.idxmax()
     event = events.loc[top]
-    miss, cov = model.event(table.loc[[top]].itertuples().__next__())
+    plane = model.plane(next(table.loc[[top]].itertuples()))
+    miss, cov = plane.miss, plane.cov
     sides = [model.covariance.lookup(int(table.loc[top, f"id{k}"]), table.loc[top, f"lead{k}"]) for k in (1, 2)]
     check = simulate(miss, cov, model.radius_km, draws=mc_draws)
     by_id = elements.set_index("NORAD_CAT_ID", drop=False)
     primary, secondary = by_id.loc[event.id1], by_id.loc[event.id2]
+    objects = scene_objects(elements, start, [event.id1, event.id2])
     return {
         "counts": {
             "objects": len(elements), "events": len(events),
             "events_with_probability": int(probability.notna().sum()),
+            "events_without_probability": {k: int(n) for k, n in unscored.items()},
+            "events_at_window_endpoint": int(events.at_endpoint.sum()),
+            "objects_not_propagated": min(len(elements), SCENE_OBJECTS) - len(objects),
             "events_epoch_after_tca": int(table[["lead1", "lead2"]].isna().any(axis=1).sum()),
             "train_cases": len(train), "test_cases": len(test), "unscored_cases": realism.unscored,
         },
         "split_cut": cut.isoformat(),
         "epoch": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "objects": scene_objects(elements, start, [event.id1, event.id2]),
+        "objects": objects,
         "event": {
             "primary": primary.OBJECT_NAME, "secondary": secondary.OBJECT_NAME,
             "primary_id": int(event.id1), "secondary_id": int(event.id2),
             "tca": event.tca.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "miss_km": float(event.miss_km), "rel_speed_kms": float(event.rel_speed_kms),
+            "at_endpoint": bool(event.at_endpoint),
             "ellipse": ellipse(cov), "pc_2d": float(probability[top]), "pc_mc": check.estimate,
             "mc_samples": check.draws, "mc": asdict(check),
             "mc_agrees": check.agrees(float(probability[top])),
