@@ -19,8 +19,9 @@ Fixed before any residual or probability result was computed.
 ## Benchmark tolerances
 Match on the unordered catalogue-number pair with TCA within 10 s. Reported differences: miss
 distance (km) and relative speed (km/s). Agreement target for matched events: miss within 0.1 km
-and speed within 0.01 km/s, when both sides use the same element sets. Differences in element
-sets are reported, not tuned away.
+and speed within 0.01 km/s, when both sides use the same element sets. The report gives only
+days since epoch rounded to 0.001 day, so we can test approximate epoch agreement (within 100 s),
+not that the element sets are identical. Differences are reported, not tuned away.
 
 ## Forecast residuals
 - Residual = older element set propagated to the newer epoch, minus the newer set's state at its

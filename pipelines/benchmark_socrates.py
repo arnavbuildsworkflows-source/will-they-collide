@@ -33,7 +33,7 @@ def main(days: float = 7.0) -> None:
     active = set(pd.read_csv(max(RAW.glob("gp_active_*.csv"))).NORAD_CAT_ID)
     result = match(ours[ours.id1.isin(active) | ours.id2.isin(active)], reference)
     epochs = elements.set_index("NORAD_CAT_ID").EPOCH
-    identical = same_elements(result.matched.assign(tca=result.matched.tca_ref), epochs)
+    agreeing = same_elements(result.matched.assign(tca=result.matched.tca_ref), epochs)
     OUT.mkdir(parents=True, exist_ok=True)
     ours.to_csv(OUT / "events.csv", index=False)
     result.matched.to_csv(OUT / "benchmark_matched.csv", index=False)
@@ -41,10 +41,10 @@ def main(days: float = 7.0) -> None:
     print(f"objects {len(elements)}  start {start}  days {days}  seconds {time.time() - began:.0f}")
     print(f"ours {len(ours)}  socrates {len(reference)}  matched {len(result.matched)}")
     print(f"missed {len(result.missed)}  extra {len(result.extra)}")
-    print(f"matched with identical element sets {identical.sum()}; missed with identical "
-          f"element sets {same_elements(result.missed, epochs).sum()}")
-    if identical.any():
-        print(result.matched[identical][["dt_s", "d_miss_km", "d_speed_kms"]].abs().max())
+    print(f"matched with element epochs within 100 s of rounded days-since-epoch {agreeing.sum()}; "
+          f"missed {same_elements(result.missed, epochs).sum()} (approximate agreement only)")
+    if agreeing.any():
+        print(result.matched[agreeing][["dt_s", "d_miss_km", "d_speed_kms"]].abs().max())
     for column in ["dt_s", "d_miss_km", "d_speed_kms"]:
         print(column, result.matched[column].abs().quantile([0.5, 0.95, 1.0]).round(4).to_dict())
 

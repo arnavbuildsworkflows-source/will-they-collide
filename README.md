@@ -2,10 +2,11 @@
 
 Screening 1,645 real objects at 750-900 km for seven days from 2026-12-15 08:00 UTC reproduces
 1,574 of the 1,720 close approaches (within 5 km) that CelesTrak SOCRATES reported for those
-objects. 146 were missed and 157 extra events involve an active satellite. Only 5 matched events
-used identical element sets; they agree to under 1 m and 1 ms, and none of the missed events had
-identical sets. Element-set updates between the two downloads are the likely cause of the other
-differences, but that has not been proven event by event.
+objects. 146 were missed and 157 extra events involve an active satellite. These counts predate
+a correction to how repeated encounters of one pair are matched, and have not been rerun. An
+earlier statement about how many matches used the same element sets is withdrawn: the
+comparison detached object ages from their identifiers, and the report's rounded ages can show
+approximate epoch agreement only. The cause of the differences is not established.
 
 **Not yet validated on real data:** covariance realism, collision probability and everything
 built on them. They need historical element sets ([what to obtain](docs/data_requirements.md)).
