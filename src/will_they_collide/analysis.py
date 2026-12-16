@@ -108,10 +108,10 @@ def radius_sensitivity(miss: np.ndarray, cov: np.ndarray) -> list[dict]:
 
 def analyse(
     elements: pd.DataFrame, history: pd.DataFrame, start: pd.Timestamp, duration_s: float,
-    mc_draws: int = DRAWS, loss_draws: int = 200_000,
+    mc_draws: int = DRAWS, loss_draws: int = 200_000, split=split_by_time,
 ) -> dict:
     events = find_events(elements, start, duration_s, 5.0)
-    train, test, cut = split_by_time(history)
+    train, test, cut = split(history)
     model = CollisionModel().fit(train)
     # targeted objects are never pooled with the representative ones
     close = test.group == "targeted" if "group" in test else pd.Series(False, index=test.index)

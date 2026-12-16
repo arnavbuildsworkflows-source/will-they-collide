@@ -44,8 +44,8 @@ and the error. Check also whether a creation or publication time column is prese
 | 6 | `targeted_ids.txt` | 2026-11-23 | 2026-12-15 | `data/raw/history/targeted_holdout.csv` |
 
 Do not request 2027 dates until the final period has ended. If a request is truncated at 20,000
-records, halve its date range. Keep the files unedited. Do not run the real pipeline on them until
-the fixed periods in the calibration plan are implemented.
+records, halve its date range. Keep the files unedited. Approve the
+fixed periods in the calibration plan before running the real pipeline on them.
 
 Alternative: Space-Track `gp_history`. It needs an account and acceptance of its user
 agreement, which restricts redistribution. That is your decision; nothing here assumes it.

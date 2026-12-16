@@ -11,15 +11,18 @@ proposed. Changes after data arrives must be dated and listed at the end.
 | Internal holdout | 2026-11-23 to 2026-12-15 | check development choices |
 | Final untouched | 2027-01-01 to 2027-02-28 | requested after it ends, opened once |
 
-A residual pair belongs to a period only if both element sets do. **Not yet implemented:** the
-pipeline still splits at 70% of the observation span. Fixed periods must be implemented, and
-tested on synthetic data, before the pipeline is run on real history.
+A residual pair belongs to a period only if both element sets do. Real runs enforce this
+(`periods.py`): records outside development and internal holdout are dropped before any residual
+is computed, and a run is refused if either period has no pair. There is no fallback to a share of
+the span; demo runs still split at 70%. Opening the final period needs a reviewed code change.
 
 ## As-of time
-A forecast made at time T may use only element sets available by T, for both the covariance and
-the forecast input. Epoch is not publication time. Use the provider's creation time if the history
-files carry one; if not, state that and apply a fixed delay of one day after epoch. The current
-loader has no publication-time field, so this too is outstanding.
+A forecast made at time T may use only element sets available by T. Epoch is not publication
+time, so a set is taken as available one day after its epoch: a real run's screening starts no
+earlier than one day after the newest element set it uses. The provider's creation time should
+replace this if the history files carry one; the loader does not read it. Covariance comes from
+development data only, which predates the holdout by the embargo. Within a period, the residual
+lead is measured from the element epoch, as for the featured forecast.
 
 ## Fitting
 - Fit on development data from the representative sample only. Targeted objects never enter a

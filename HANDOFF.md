@@ -13,7 +13,7 @@ Open: founder history download (O07), annual model approval (F06), pin riskcore 
 tag/deploy (F22, F23), redistribution rights, project licence, independent peer review (A1).
 
 After history arrives: check the loader on one object and one month (docs/data_requirements.md).
-Do not run the real pipeline until the items under Phase 4 below are done.
+Do not run the real pipeline before the founder approvals under Phase 4 below.
 
 ## Audit remediation (O1 to O6)
 Repaired with synthetic tests.
@@ -24,10 +24,9 @@ Done: benchmark replayed on the five checksum-matched files (`output/benchmark_r
 (`data/processed/sampling/`); request instructions; coverage by estimator and lead with
 provisional minima; scene 1.1; radius sensitivity; real outputs private.
 
-Before any run on real history:
-- implement the fixed periods and as-of availability in `docs/calibration_plan.md`
-  (the pipeline still splits at 70% and has no publication time);
-- founder approval of sample, dates and minima.
+Before any run on real history: founder approval of sample, dates and minima. Fixed periods and a
+one-day availability delay are enforced for real runs (`periods.py`); provider publication times
+are not read.
 
 Also open: design weights are recorded but not applied in reports; the covariance minimum still
 counts dependent rows; a fuller frame needs a full catalogue; redistribution of the committed

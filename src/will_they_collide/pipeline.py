@@ -13,8 +13,10 @@ from riskcore.web import require_private
 
 from will_they_collide import demo as synthetic
 from will_they_collide.analysis import analyse
+from will_they_collide.covariance import split_by_time
 from will_they_collide.crosscheck import DRAWS
 from will_they_collide.load import latest_in_band, read_omm
+from will_they_collide.periods import AVAILABILITY_DELAY, split_fixed, within_periods
 from will_they_collide.residuals import residuals
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -54,9 +56,9 @@ def real_inputs(raw: Path) -> tuple[pd.DataFrame, pd.DataFrame, pd.Timestamp, fl
     if history.duplicated(["NORAD_CAT_ID", "EPOCH"]).any():
         raise ValueError("history files give conflicting records for one object and epoch")
     elements = latest_in_band([read_omm(p, now)[0] for p in snapshots], *BAND_KM)
-    start = elements.EPOCH.max().ceil("h")
+    start = (elements.EPOCH.max() + AVAILABILITY_DELAY).ceil("h")  # as-of time
     targeted = sampled_targets(raw.parent / "processed" / "sampling", set(history.NORAD_CAT_ID))
-    return elements, label_groups(residuals(history), targeted), start, 7 * 86400.0, history_files + snapshots
+    return elements, label_groups(residuals(within_periods(history)), targeted), start, 7 * 86400.0, history_files + snapshots
 
 
 def run(
@@ -72,7 +74,8 @@ def run(
     else:
         elements, history, start, duration, files = real_inputs(raw)
         source = "CelesTrak GP data (celestrak.org)"
-    result = analyse(elements, history, start, duration, mc_draws, loss_draws)
+    split = split_by_time if demo else split_fixed
+    result = analyse(elements, history, start, duration, mc_draws, loss_draws, split)
     mode = "demo" if demo else "production"
     result = {
         "mode": mode,

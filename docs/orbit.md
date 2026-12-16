@@ -29,8 +29,8 @@ not that the element sets are identical. Differences are reported, not tuned awa
 - Lead bins (days): (0, 1], (1, 2], (2, 3], (3, 5], (5, 7].
 - Exclusion fixed in advance: a newer/older pair whose semi-major axis differs by more than 1 km
   is treated as a suspected manoeuvre or reboost and excluded, and counted.
-- Split: by time. Cases whose newer epoch is before the cut date train; later cases are held out.
-  The cut is the date that places 70% of the observation span in training.
+- Split: by time. Real runs use the fixed periods of [calibration_plan.md](calibration_plan.md)
+  (proposed). Demo runs place 70% of the synthetic span in training.
 - Bias: the training mean residual is removed; covariance uses the unbiased (n-1) estimator.
 - A bin needs at least 30 training cases, otherwise it is unavailable (not promoted).
 - Cases share older and newer element sets, so they are dependent: the 30-case minimum counts

@@ -44,9 +44,10 @@ def test_real_path_runs_end_to_end_on_synthetic_files(tmp_path):
     now = synthetic.elements().head(4)
     now.assign(EPOCH=now.EPOCH.dt.strftime("%Y-%m-%dT%H:%M:%S.%f")).to_csv(raw / "gp_synthetic.csv", index=False)
     older = []
-    for day in range(40):
-        epoch = synthetic.EPOCH - pd.Timedelta(days=40 - day)
-        revolutions = -(40 - day) * now.MEAN_MOTION
+    first = pd.Timestamp("2026-09-15", tz="UTC")  # spans the fixed development and holdout periods
+    for day in range(92):
+        epoch = first + pd.Timedelta(days=day)
+        revolutions = day * now.MEAN_MOTION
         older.append(now.assign(EPOCH=epoch.strftime("%Y-%m-%dT%H:%M:%S.%f"),
                                 MEAN_ANOMALY=(now.MEAN_ANOMALY + 360 * revolutions) % 360))
     pd.concat(older).to_csv(raw / "history" / "ids.csv", index=False)
