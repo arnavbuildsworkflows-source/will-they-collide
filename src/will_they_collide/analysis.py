@@ -31,7 +31,8 @@ def event_table(elements: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
             record = by_id.loc[cat_id]
             r, v = states(satrec(record), pd.DatetimeIndex([event.tca]))
             row |= {f"r{k}": r[0], f"v{k}": v[0]}
-            row[f"lead{k}"] = max((event.tca - record.EPOCH).total_seconds() / 86400, 1e-9)
+            lead = (event.tca - record.EPOCH).total_seconds() / 86400
+            row[f"lead{k}"] = lead if lead > 0 else np.nan  # epoch after TCA is not a forecast
         rows.append(row)
     return pd.DataFrame(rows, index=events.index)
 
@@ -79,6 +80,7 @@ def analyse(
     top = probability.idxmax()
     event = events.loc[top]
     miss, cov = model.event(table.loc[[top]].itertuples().__next__())
+    sides = [model.covariance.lookup(int(table.loc[top, f"id{k}"]), table.loc[top, f"lead{k}"]) for k in (1, 2)]
     check = simulate(miss, cov, model.radius_km, draws=mc_draws)
     by_id = elements.set_index("NORAD_CAT_ID", drop=False)
     primary, secondary = by_id.loc[event.id1], by_id.loc[event.id2]
@@ -86,6 +88,7 @@ def analyse(
         "counts": {
             "objects": len(elements), "events": len(events),
             "events_with_probability": int(probability.notna().sum()),
+            "events_epoch_after_tca": int(table[["lead1", "lead2"]].isna().any(axis=1).sum()),
             "train_cases": len(train), "test_cases": len(test), "unscored_cases": realism.unscored,
         },
         "split_cut": cut.isoformat(),
@@ -99,6 +102,7 @@ def analyse(
             "ellipse": ellipse(cov), "pc_2d": float(probability[top]), "pc_mc": check.estimate,
             "mc_samples": check.draws, "mc": asdict(check),
             "mc_agrees": check.agrees(float(probability[top])),
+            "covariance": [{"scope": e.scope, "cases": e.n} for e in sides],
             "approach": approach(primary, secondary, event.tca),
         },
         "realism": {

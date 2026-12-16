@@ -14,7 +14,19 @@ def findings(result: dict) -> list[Finding]:
     }
     driver = max(spread, key=spread.get)
     agreement = {True: "pass", False: "fail", None: "unavailable"}[event["mc_agrees"]]
+    scopes = [c["scope"] for c in event["covariance"]]
     return [
+        Finding(
+            "Covariance source for the featured event",
+            f"{scopes.count('object')} object-specific, {scopes.count('pooled')} pooled (training cases "
+            f"{' and '.join(str(c['cases']) for c in event['covariance'])}); "
+            f"{result['counts']['events_epoch_after_tca']} events had an element epoch after closest "
+            "approach and get no probability",
+            "watch" if "pooled" in scopes else "pass",
+            "Pooled covariance is used where an object has fewer than 30 training cases in the lead "
+            "bin (decision D13), so it may not describe this object.",
+            "Collect more history for the featured objects.",
+        ),
         Finding(
             "Covariance realism (held out)",
             f"{realism['share']:.1%} inside the 95% bound, n={realism['n']} from {realism['n_newer']} distinct newer element sets",

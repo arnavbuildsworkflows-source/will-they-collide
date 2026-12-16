@@ -29,3 +29,9 @@ def test_uninformative_or_disagreeing_simulation_blocks_export(result, tmp_path)
         with pytest.raises(ValueError, match="simulation"):
             export(bad, tmp_path / "x.json", commit="0" * 40)
     assert not (tmp_path / "x.json").exists()
+
+
+def test_production_version_is_the_given_release_not_the_package(result, tmp_path):
+    real = result | {"mode": "production"}
+    path = export(real, tmp_path / "s.json", commit="0" * 40)
+    assert json.loads(path.read_text())["meta"]["version"] == "unreleased"

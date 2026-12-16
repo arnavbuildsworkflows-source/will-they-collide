@@ -1,6 +1,5 @@
 """Write scene3_orbit.json from one internal result."""
 
-from importlib.metadata import version
 from pathlib import Path
 
 from riskcore.web import Meta, write_results
@@ -20,7 +19,7 @@ def headline(result: dict) -> str:
     )
 
 
-def export(result: dict, out_path: Path, commit: str) -> Path:
+def export(result: dict, out_path: Path, commit: str, release: str = "unreleased") -> Path:
     event, insurance, realism = result["event"], result["insurance"], result["realism"]
     if event["mc_agrees"] is not True:
         raise ValueError("featured event lacks an informative, agreeing simulation check")
@@ -35,7 +34,7 @@ def export(result: dict, out_path: Path, commit: str) -> Path:
     meta = Meta(
         schema="scene3_orbit/1.0",
         repo="will-they-collide",
-        version="demo" if demo else version("will-they-collide"),
+        version="demo" if demo else release,
         commit=commit,
         generated=result["generated"],
         source=result["source"],

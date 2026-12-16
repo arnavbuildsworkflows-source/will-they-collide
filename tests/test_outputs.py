@@ -23,3 +23,10 @@ def test_loss_driver_is_computed_not_fixed(tmp_path):
     table["loss_share"] = [{"el": 1.0}, {"el": 9.0}]
     result["insurance"]["sensitivity"] = table
     assert "loss share" in findings(result)[-1].number
+
+
+def test_memo_discloses_pooled_covariance(tmp_path):
+    result, _ = build(tmp_path, demo=True, mc_draws=2_000_000, loss_draws=20_000)
+    assert [c["scope"] for c in result["event"]["covariance"]] == ["pooled", "pooled"]
+    text = " ".join(f"{f.number} {f.cause_or_limitation}" for f in findings(result))
+    assert "0 object-specific, 2 pooled" in text

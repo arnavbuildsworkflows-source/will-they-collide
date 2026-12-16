@@ -46,6 +46,13 @@ sets are reported, not tuned away.
 Records with missing or non-finite elements, decayed objects and SGP4 errors are rejected and
 counted. Missing values are never filled.
 
+## Covariance fallback and export conditions
+- An object with fewer than 30 training cases in a lead bin uses the pooled band covariance (D13).
+- An element set whose epoch is after closest approach has no forecast lead: that event gets no
+  probability and is counted.
+- Export refuses unless the simulation check is informative (at least 100 hits in 10,000,000
+  draws, so probabilities below about 1e-5 are refused) and agrees with the integral.
+
 ## Insurance
 Fleet size, insured values, loss share and annual collision probability are all assumed,
 illustrative inputs. A per-encounter probability is never converted into an annual probability.
