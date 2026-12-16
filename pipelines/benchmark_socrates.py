@@ -8,7 +8,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from will_they_collide.benchmark import input_hashes, match, read_socrates, same_elements
+from will_they_collide.benchmark import (
+    input_hashes,
+    match,
+    read_socrates,
+    same_elements,
+)
 from will_they_collide.events import find_events
 from will_they_collide.load import latest_in_band, read_omm
 

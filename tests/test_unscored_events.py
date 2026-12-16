@@ -44,7 +44,7 @@ def test_run_with_nothing_scorable_names_the_reasons():
 
 
 def test_propagation_failure_marks_the_event_only(monkeypatch):
-    import will_they_collide.analysis as analysis
+    from will_they_collide import analysis
 
     real = analysis.states
 
@@ -72,7 +72,7 @@ def test_closest_approach_endpoint_flag_reaches_the_events():
 
 
 def test_one_unpropagatable_scene_object_is_skipped(monkeypatch):
-    import will_they_collide.analysis as analysis
+    from will_they_collide import analysis
 
     real = analysis.states
 

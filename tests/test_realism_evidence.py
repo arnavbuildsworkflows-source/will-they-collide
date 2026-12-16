@@ -3,7 +3,12 @@ import pandas as pd
 import pytest
 from test_covariance import synthetic
 
-from will_they_collide.covariance import CovarianceModel, Entry, fit_covariance, split_by_time
+from will_they_collide.covariance import (
+    CovarianceModel,
+    Entry,
+    fit_covariance,
+    split_by_time,
+)
 from will_they_collide.export import export, headline
 from will_they_collide.memo import findings, write_memo
 from will_they_collide.pipeline import run
