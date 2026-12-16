@@ -41,6 +41,8 @@ their SHA-256 checksums are in [docs/benchmark_inputs.txt](docs/benchmark_inputs
 
 ## Limitations
 - A newer element set is a proxy for truth. Manoeuvres are excluded by a simple rule.
+- The realism rating is a percentage rule. Evidence strength is reported separately and is at
+  most "limited": dependence between cases is not modelled.
 - Errors of the two objects are assumed independent; relative motion straight at encounter.
 - The simulation check cannot detect wrong geometry or covariance.
 - The probability is for one encounter. It is never turned into an annual probability.
