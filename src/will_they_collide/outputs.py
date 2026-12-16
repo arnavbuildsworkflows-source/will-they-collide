@@ -1,7 +1,10 @@
 """Rebuild every output from a single run."""
 
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
+
+from riskcore.web import require_private
 
 from will_they_collide.crosscheck import DRAWS
 from will_they_collide.export import export
@@ -22,15 +25,32 @@ def release_version(root: Path, demo: bool) -> str:
     return git("tag", "--points-at", "HEAD").split("\n")[0] or "unreleased"
 
 
+def withdraw(paths: list[Path], keep_in: Path | None) -> None:
+    """Remove earlier outputs from where they look current; real ones are moved, not deleted."""
+    present = [p for p in paths if p.exists()]
+    if keep_in is None:
+        for path in present:
+            path.unlink()
+    elif present:
+        store = keep_in / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
+        store.mkdir(parents=True)
+        for path in present:
+            path.replace(store / f"{path.parent.name}_{path.name}")
+
+
 def build(
     out: Path, demo: bool, web: Path = ROOT / "web",
     mc_draws: int = DRAWS, loss_draws: int = 200_000,
 ) -> tuple[dict, dict[str, Path]]:
     folder = out / ("demo" if demo else "production")
-    scene = (folder if demo else web) / "scene3_orbit.json"
+    if not demo:
+        require_private(folder)
+    scene = folder / "scene3_orbit.json"
     # withdraw earlier outputs first, so a failed rebuild cannot pass off stale ones as current
-    for path in (folder / "result.json", folder / "memo.pdf", scene):
-        path.unlink(missing_ok=True)
+    stale = [folder / "result.json", folder / "memo.pdf", scene]
+    if not demo:
+        stale.append(web / "scene3_orbit.json")  # earlier versions published real scenes there
+    withdraw(stale, None if demo else folder / "previous")
     release = release_version(ROOT, demo)
     result = run(out, demo, mc_draws=mc_draws, loss_draws=loss_draws)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

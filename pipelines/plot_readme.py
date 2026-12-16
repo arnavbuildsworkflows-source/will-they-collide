@@ -1,6 +1,7 @@
 """Draw docs/realism_demo.svg (held-out distances against chi-square(3)) from the demo run."""
 
 import json
+from pathlib import Path
 
 import numpy as np
 from scipy.stats import chi2
@@ -10,8 +11,12 @@ from will_they_collide.pipeline import ROOT
 SIZE, PAD, LIMIT = 420, 50, 14.0
 
 
-def main() -> None:
-    result = json.loads((ROOT / "output" / "demo" / "result.json").read_text())
+def main(
+    saved: Path = ROOT / "output" / "demo" / "result.json", chart: Path = ROOT / "docs" / "realism_demo.svg"
+) -> None:
+    result = json.loads(saved.read_text())
+    if result["mode"] != "demo":
+        raise ValueError("the committed chart is drawn from demo results only")
     d2 = np.sort(result["realism"]["d2_sample"])
     theory = chi2.ppf((np.arange(len(d2)) + 0.5) / len(d2), 3)
     scale = (SIZE - 2 * PAD) / LIMIT
@@ -28,7 +33,7 @@ def main() -> None:
         f'<text x="{PAD}" y="{SIZE - 18}">chi-square(3) quantile (0 to {LIMIT:g})</text>'
         f'<text transform="translate(22 {SIZE - PAD}) rotate(-90)">squared distance</text></svg>'
     )
-    (ROOT / "docs" / "realism_demo.svg").write_text(svg + "\n")
+    chart.write_text(svg + "\n")
 
 
 if __name__ == "__main__":

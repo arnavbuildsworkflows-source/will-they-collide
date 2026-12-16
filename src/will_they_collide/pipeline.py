@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from riskcore.web import require_private
 
 from will_they_collide import demo as synthetic
 from will_they_collide.analysis import analyse
@@ -52,6 +53,8 @@ def run(
     out: Path, demo: bool, raw: Path = ROOT / "data" / "raw",
     mc_draws: int = DRAWS, loss_draws: int = 200_000,
 ) -> dict:
+    if not demo:
+        require_private(out / "production")
     if demo:
         start = synthetic.EPOCH
         elements, history, duration, files = synthetic.elements(), synthetic.residual_history(), 3600.0, []
