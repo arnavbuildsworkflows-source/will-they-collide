@@ -1,0 +1,29 @@
+"""Read OMM CSV element sets. Catalogue numbers may exceed five digits."""
+
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+NUMERIC = [
+    "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE", "ARG_OF_PERICENTER",
+    "MEAN_ANOMALY", "BSTAR", "MEAN_MOTION_DOT", "MEAN_MOTION_DDOT",
+]
+KEY = ["NORAD_CAT_ID", "EPOCH"]
+
+
+def read_omm(path: Path, retrieved: datetime) -> tuple[pd.DataFrame, int]:
+    """Return records and the number of exact duplicates removed. Corrupt input raises."""
+    frame = pd.read_csv(path, dtype={"OBJECT_NAME": str, "OBJECT_ID": str})
+    frame[NUMERIC] = frame[NUMERIC].apply(pd.to_numeric)
+    frame["EPOCH"] = pd.to_datetime(frame["EPOCH"], format="ISO8601", utc=True)
+    if frame[NUMERIC + KEY].isna().any().any() or not np.isfinite(frame[NUMERIC]).all().all():
+        raise ValueError(f"missing or non-finite element in {path}")
+    if not ((frame.MEAN_MOTION > 0) & frame.ECCENTRICITY.between(0, 1, "left")).all():
+        raise ValueError(f"element out of range in {path}")
+    unique = frame.drop_duplicates()
+    if unique.duplicated(KEY).any():
+        raise ValueError(f"conflicting records for one object and epoch in {path}")
+    frame_out = unique.assign(retrieved=retrieved).reset_index(drop=True)
+    return frame_out, len(frame) - len(unique)
