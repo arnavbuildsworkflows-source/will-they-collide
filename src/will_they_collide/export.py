@@ -12,10 +12,15 @@ EVENT_KEYS = ("primary", "secondary", "tca", "miss_km", "rel_speed_kms", "ellips
 def headline(result: dict) -> str:
     event, realism = result["event"], result["realism"]
     prefix = "Synthetic demo: the" if result["mode"] == "demo" else "The"
+    support = (
+        "not enough independent evidence to validate the uncertainty"
+        if realism["evidence"] == "insufficient"
+        else "from dependent cases, so not a representative calibration claim"
+    )
     return (
         f"{prefix} featured encounter has a single-event collision probability of "
         f"{event['pc_2d']:.1e}, and {realism['share']:.1%} of held-out errors fall inside the "
-        "95% ellipsoid."
+        f"95% ellipsoid ({support})."
     )
 
 
@@ -23,7 +28,7 @@ def export(result: dict, out_path: Path, commit: str, release: str = "unreleased
     event, insurance, realism = result["event"], result["insurance"], result["realism"]
     if event["mc_agrees"] is not True:
         raise ValueError("featured event lacks an informative, agreeing simulation check")
-    if realism["share"] is None:
+    if realism["share"] is None or realism["verdict"] == "unavailable":
         raise ValueError("no held-out realism result")
     demo = result["mode"] == "demo"
     caveats = (

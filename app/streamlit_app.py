@@ -42,6 +42,15 @@ def realism_view(result: dict) -> None:
     one.metric("Inside 95% bound", f"{realism['share']:.1%}" if realism["share"] is not None else "n/a")
     two.metric("Held-out cases", realism["n"])
     three.metric("Rating", realism["rating"])
+    st.caption(
+        f"Evidence: {realism.get('evidence', 'not assessed')} ({realism.get('evidence_reason', 'old result file')}). "
+        f"Distinct targets {realism.get('n_newer', 'n/a')}, objects {realism.get('n_objects', 'n/a')}, "
+        f"manoeuvre exclusions {realism.get('excluded_manoeuvre', 'n/a')}, unscored {realism.get('unscored', 'n/a')}."
+    )
+    if realism.get("evidence") != "limited":
+        st.warning("The rating applies the percentage rule only. The evidence does not support a validation claim.")
+    if realism.get("by_bin"):
+        st.dataframe(pd.DataFrame(realism["by_bin"]), hide_index=True)
     d2 = sorted(realism["d2_sample"])
     theory = chi2.ppf((np.arange(len(d2)) + 0.5) / len(d2), 3)
     figure = go.Figure()

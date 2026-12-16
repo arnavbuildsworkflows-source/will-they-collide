@@ -129,7 +129,10 @@ def analyse(
         "realism": {
             "n": realism.n, "n_newer": realism.n_newer, "share": realism.share, "rating": realism.scorecard.rating,
             "verdict": realism.scorecard.tests[0].verdict,
-            "by_bin": realism.by_bin.to_dict("records"),
+            "by_bin": realism.by_bin.to_dict("records"), "by_scope": realism.by_scope,
+            "n_objects": realism.n_objects, "unscored": realism.unscored,
+            "excluded_manoeuvre": realism.excluded_manoeuvre,
+            "evidence": realism.evidence, "evidence_reason": realism.evidence_reason,
             "d2_sample": np.round(assess_distances(model, test), 3).tolist(),
         },
         "insurance": insurance(loss_draws),

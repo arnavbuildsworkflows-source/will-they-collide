@@ -43,6 +43,13 @@ not that the element sets are identical. Differences are reported, not tuned awa
   cases the true reference distribution is heavier-tailed (Hotelling-type), so expected coverage
   is somewhat below 95% when effective n is small.
 
+## Rating and strength of evidence
+- The rating applies only the percentage rule (within 3 points of 95% passes, up to 8 watches).
+- Evidence is reported separately: "insufficient" below 30 distinct (object, newer set) targets,
+  otherwise "limited". It is never "validated", because dependence between targets and time
+  blocks is not modelled. An insufficient result makes no validation claim in the headline, memo
+  or app. The scene file has no evidence field; the caveat travels in the headline.
+
 ## Exclusions
 Records with missing or non-finite elements, decayed objects and SGP4 errors are rejected and
 counted. Missing values are never filled.

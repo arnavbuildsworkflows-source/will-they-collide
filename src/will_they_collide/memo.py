@@ -5,6 +5,17 @@ from pathlib import Path
 from riskcore.report import Finding, Scorecard, TestResult, render_memo
 
 
+def realism_counts(realism: dict) -> str:
+    bins = ", ".join(f"{r['bin']}: {r['n']}/{r['targets']}" for r in realism["by_bin"]) or "none"
+    scopes = ", ".join(f"{r['scope']} {r['share']:.1%} of {r['n']}" for r in realism["by_scope"]) or "none"
+    return (
+        f"{realism['n_newer']} distinct target{'' if realism['n_newer'] == 1 else 's'} from "
+        f"{realism['n_objects']} object(s); cases/targets by lead bin {bins}; coverage by covariance "
+        f"used (pooled or object) {scopes}; excluded {realism['excluded_manoeuvre']} manoeuvre and "
+        f"{realism['unscored']} unscored cases"
+    )
+
+
 def findings(result: dict) -> list[Finding]:
     event, realism, insurance = result["event"], result["realism"], result["insurance"]
     base, stress, mc = insurance["base"], insurance["stress"], event["mc"]
@@ -31,8 +42,9 @@ def findings(result: dict) -> list[Finding]:
         ),
         Finding(
             "Covariance realism (held out)",
-            f"{realism['share']:.1%} inside the 95% bound, n={realism['n']} from {realism['n_newer']} distinct newer element sets",
-            realism["verdict"],
+            f"{realism['share']:.1%} inside the 95% bound (raw rule: {realism['verdict']}), "
+            f"n={realism['n']}; evidence {realism['evidence']}; {realism_counts(realism)}",
+            "unavailable" if realism["evidence"] == "insufficient" else realism["verdict"],
             "The newer element set is a proxy for truth and overlapping leads are dependent, so the "
             "effective sample is smaller than n. The chi-square(3) bound treats the covariance as known, "
             "ignoring its estimation error.",
@@ -70,7 +82,7 @@ def write_memo(result: dict, path: Path) -> Path:
     realism, counts = result["realism"], result["counts"]
     label = "SYNTHETIC DEMONSTRATION. " if result["mode"] == "demo" else ""
     card = Scorecard(
-        "SGP4 residual covariance",
+        f"SGP4 residual covariance (percentage rule only; evidence {realism['evidence']})",
         [TestResult("coverage_95", realism["share"], None, "|share-0.95|<=0.03", realism["verdict"])],
         realism["rating"],
     )
