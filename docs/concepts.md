@@ -58,7 +58,8 @@ COSMOS 2251 DEB (37340) and 2024-092G (59779), 2026-12-18T15:32:38 UTC, 14.6 km/
 - Combined one-sigma uncertainty in the encounter plane: 26 m by 87 m, so sqrt|C| = 2,270 m^2.
 - Squared Mahalanobis distance of the miss: m' C^-1 m = 8.60.
 - Small-disc formula with R = 10 m: 10^2 / (2 x 2,270) x exp(-4.30) = **3.0e-04**.
-- Full integral: **3.4e-04**. Simulation: 3,375 hits in 10,000,000 draws = 3.4e-04.
+- Full integral: **3.4e-04**. The shortcut is about 12% low because a 10 m disc is not small next to a 26 m sigma.
+- Simulation: 3,375 hits in 10,000,000 draws = 3.4e-04.
 
 Operators commonly consider a manoeuvre above about 1 in 10,000. This estimate is above that line, and:
 
