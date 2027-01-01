@@ -112,6 +112,7 @@ def worked_encounter(model: CollisionModel, pair: pd.DataFrame, object_id: int, 
         "rel_speed_kms": float(first.rel_speed_kms), "screened_from": start.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "covariance": used, "radius_km": radius,
         "offset_km": {"nominal": float(np.linalg.norm(nominal)), "bias_corrected": float(np.linalg.norm(plane.miss))},
+        "miss_plane_km": plane.miss.tolist(), "cov_plane_km2": plane.cov.tolist(),
         "sigma_km": np.sqrt(np.linalg.eigvalsh(plane.cov)).tolist(), "ellipse": ellipse(plane.cov),
         "pc_2d": value, "pc_without_bias_correction": probability(nominal, plane.cov, radius),
         "mc": asdict(check), "mc_agrees": None if value is None else check.agrees(value),
@@ -145,13 +146,13 @@ def study(cases: pd.DataFrame, pair: pd.DataFrame, object_id: int, mc_draws: int
 
 def headline(result: dict) -> str:
     event, realism = result["event"], result["realism"]
-    low, high = result["event"]["scale_sensitivity"][0], result["event"]["scale_sensitivity"][-1]
+    low, peak = event["scale_sensitivity"][0], event["peak"]
     show = lambda p: "unavailable" if p is None else f"{p:.1e}"
     return (
         f"Worked example, not a validated result: objects {event['primary_id']} and {event['secondary_id']} pass "
-        f"{event['miss_km'] * 1000:.0f} m apart with an estimated collision probability of {show(event['pc_2d'])}; "
-        f"scaling the position uncertainty from {low['scale']:g}x to {high['scale']:g}x moves it from "
-        f"{show(low['pc_2d'])} to {show(high['pc_2d'])}. {realism['share']:.0%} of held-out forecast errors fall "
+        f"{event['miss_km'] * 1000:.0f} m apart with an estimated collision probability of {show(event['pc_2d'])}. "
+        f"With the position uncertainty at {low['scale']:g}x the estimate it is {show(low['pc_2d'])}, and it peaks at "
+        f"{show(peak['pc_2d'])} near {peak['scale']:.1f}x. {realism['share']:.0%} of held-out forecast errors fall "
         f"inside the 95% ellipsoid (evidence {realism['evidence']})."
     )
 
