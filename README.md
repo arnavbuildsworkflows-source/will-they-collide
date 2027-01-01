@@ -1,5 +1,29 @@
 # will-they-collide
 
+How likely is a collision between two tracked objects, and how much can that number be trusted?
+
+**One worked encounter on real data (an illustration, not a validated result).** On 2026-12-18 a Cosmos 2251
+fragment (37340) and an active satellite (59779) pass **45 m** apart at 14.6 km/s
+(CelesTrak's own report says 47 m). With position uncertainty measured from one month of the
+satellite's own forecast errors, the collision probability is **3.4e-04**, and a 10-million-draw
+simulation agrees. But the number is only as good as the uncertainty behind it:
+
+| Position uncertainty | Collision probability |
+|---|---|
+| 0.25x | 6.9e-26 |
+| 0.5x | 1.6e-08 |
+| 1x | 3.4e-04 |
+| 2x | 1.9e-03 |
+| 4x | 1.1e-03 |
+| 8x | 3.2e-04 |
+
+Only 85% of held-out forecast errors fall inside the 95% ellipsoid, so the estimated uncertainty is
+probably too small, and one object is not enough evidence either way. What this shows and why:
+[docs/concepts.md](docs/concepts.md).
+
+    uv run python pipelines/run.py --single-object ../open-data/raw/sat000059779.csv
+
+## Benchmark against CelesTrak SOCRATES
 Screening 1,645 objects of the archived groups at 750-900 km for seven days from 2026-12-15
 08:00 UTC reproduces 1,574 of the 1,720 close approaches (within 5 km) that CelesTrak SOCRATES
 reported for those objects. 146 were missed and 157 extra events involve an active satellite.
@@ -9,9 +33,9 @@ proof of identical elements); for those, the largest differences are under 0.001
 distance and 0.001 km/s in speed. The cause of the other differences is not established. These
 objects are not the whole band ([frame](docs/sampling_proposal.md)).
 
-**Not yet validated on real data:** covariance realism, collision probability and everything
-built on them. They need historical element sets ([what to obtain](docs/data_requirements.md)).
-The chart and demo below use synthetic data.
+**Not yet validated on real data:** covariance realism and collision probability for the population. That
+needs history for the 150-object sample ([what to obtain](docs/data_requirements.md)). The chart and demo
+below use synthetic data.
 
 ![Synthetic demo: held-out distances against chi-square(3)](docs/realism_demo.svg)
 
