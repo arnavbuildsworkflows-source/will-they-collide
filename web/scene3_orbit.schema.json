@@ -8,7 +8,6 @@
   "objects",
   "event",
   "realism",
-  "insurance",
   "headline"
  ],
  "properties": {
@@ -28,7 +27,8 @@
     "schema": {
      "enum": [
       "scene3_orbit/1.0",
-      "scene3_orbit/1.1"
+      "scene3_orbit/1.1",
+      "scene3_orbit/1.2"
      ]
     },
     "repo": {
@@ -263,6 +263,80 @@
       }
      },
      "minItems": 2
+    },
+    "primary_id": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "secondary_id": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "sigma_km": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "number",
+      "exclusiveMinimum": 0
+     }
+    },
+    "radius_km": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "pc_without_bias_correction": {
+     "type": [
+      "number",
+      "null"
+     ],
+     "minimum": 0,
+     "maximum": 1
+    },
+    "scale_sensitivity": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "scale",
+       "pc_2d"
+      ],
+      "properties": {
+       "scale": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       },
+       "pc_2d": {
+        "type": [
+         "number",
+         "null"
+        ],
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     }
+    },
+    "peak": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "scale",
+      "pc_2d"
+     ],
+     "properties": {
+      "scale": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "pc_2d": {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 1
+      }
+     }
     }
    }
   },
@@ -547,7 +621,8 @@
      "items": {
       "enum": [
        "object",
-       "pooled"
+       "pooled",
+       "borrowed"
       ]
      },
      "minItems": 2,

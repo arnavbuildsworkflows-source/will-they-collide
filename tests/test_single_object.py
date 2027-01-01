@@ -6,8 +6,11 @@ import pytest
 from fixtures_omm import row, write
 
 from will_they_collide import demo
+from will_they_collide.analysis import scene_objects
 from will_they_collide.events import find_events
+from will_they_collide.export import read_scene
 from will_they_collide.load import read_omm
+from will_they_collide.single_export import export_single
 from will_they_collide.single_memo import write_single_memo
 from will_they_collide.single_object import (
     lead_table,
@@ -69,3 +72,11 @@ def test_study_runs_end_to_end_on_synthetic_inputs(tmp_path):
     result |= {"source": "SYNTHETIC", "reference": None, "object": {
         "id": int(event.id1), "element_sets": 10, "first_epoch": "2026-01-01T00", "last_epoch": "2026-02-01T00"}}
     assert write_single_memo(result, tmp_path / "memo.pdf").read_bytes().count(b"/Type /Page\n") == 2
+    result |= {"generated": "2026-01-02T00:00:00Z", "epoch": result["event"]["screened_from"], "headline": "x",
+               "objects": scene_objects(elements, demo.EPOCH, [int(event.id1), int(event.id2)])}
+    result["event"]["mc_agrees"] = True
+    scene = read_scene(export_single(result, tmp_path / "scene3_orbit.json", "abc1234"))
+    assert scene["meta"]["schema"] == "scene3_orbit/1.2" and "insurance" not in scene
+    assert scene["scope"]["featured_covariance"] == ["object", "borrowed"]
+    assert len(scene["event"]["approach"]) == 31 and scene["objects"][0]["id"] in (int(event.id1), int(event.id2))
+    assert scene["event"]["scale_sensitivity"][2]["pc_2d"] == scene["event"]["pc_2d"]

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from will_they_collide.outputs import build
 from will_they_collide.pipeline import ROOT
+from will_they_collide.single_export import commit_of, export_single
 from will_they_collide.single_memo import write_single_memo
 from will_they_collide.single_object import run_single
 
@@ -20,6 +21,7 @@ if __name__ == "__main__":
         result = run_single(args.single_object, ROOT / "data" / "raw", folder, args.partner)
         print(result["headline"])
         print("memo", write_single_memo(result, folder / "memo.pdf"))
+        print("scene", export_single(result, folder / "scene3_orbit.json", commit_of(ROOT)))
         raise SystemExit
     result, paths = build(args.out, args.demo)
     print(result["mode"], result["counts"], "pc", result["event"]["pc_2d"], result["realism"]["rating"])

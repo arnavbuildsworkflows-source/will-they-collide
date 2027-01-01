@@ -15,21 +15,22 @@ import numpy as np
 import pandas as pd
 from riskcore.web import require_private
 
-from will_they_collide.analysis import event_table, radius_sensitivity
+from will_they_collide.analysis import event_table, radius_sensitivity, scene_objects
 from will_they_collide.covariance import AXES, LEAD_EDGES, lead_bin, split_by_time
 from will_they_collide.crosscheck import DRAWS, simulate
 from will_they_collide.events import find_events
 from will_they_collide.evidence import assess_evidence
-from will_they_collide.load import read_omm
+from will_they_collide.load import latest_in_band, read_omm
 from will_they_collide.periods import AVAILABILITY_DELAY
 from will_they_collide.plane import Unsupported, encounter
 from will_they_collide.probability import CollisionModel, pc_2d
 from will_they_collide.realism import assess
 from will_they_collide.residuals import residuals, ric_basis
-from will_they_collide.scene import ellipse
+from will_they_collide.scene import approach, ellipse
 
 SCALES = (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)  # multiples of the estimated standard deviations
 SCREEN_DAYS, THRESHOLD_KM = 7, 5.0
+BAND_KM = (750.0, 900.0)  # objects shown on the site; the two featured ones come first
 
 
 def lead_table(cases: pd.DataFrame) -> list[dict]:
@@ -103,7 +104,8 @@ def worked_encounter(model: CollisionModel, pair: pd.DataFrame, object_id: int, 
     check = simulate(plane.miss, plane.cov, radius, draws=mc_draws)
     peak = peak_scale(plane.miss, plane.cov, radius)
     at_peak = simulate(plane.miss, peak["scale"] ** 2 * plane.cov, radius, draws=mc_draws)
-    names = pair.set_index("NORAD_CAT_ID").OBJECT_NAME
+    by_id = pair.set_index("NORAD_CAT_ID", drop=False)
+    names = by_id.OBJECT_NAME
     first = event.iloc[0]
     return {
         "primary_id": int(row.id1), "secondary_id": int(row.id2),
@@ -119,6 +121,7 @@ def worked_encounter(model: CollisionModel, pair: pd.DataFrame, object_id: int, 
         "scale_sensitivity": scale_table(plane.miss, plane.cov, radius),
         "peak": peak | {"mc": asdict(at_peak), "mc_agrees": at_peak.agrees(peak["pc_2d"])},
         "radius_sensitivity": radius_sensitivity(plane.miss, plane.cov),
+        "approach": approach(by_id.loc[row.id1], by_id.loc[row.id2], first.tca, axes=plane.axes),
     }
 
 
@@ -193,6 +196,9 @@ def run_single(history: Path, raw: Path, out: Path, partner: int | None = None, 
         **result,
         "reference": reference(reports[-1], object_id, partner) if reports else None,
     }
+    band = latest_in_band([latest], *BAND_KM)
+    result["epoch"] = result["event"]["screened_from"]
+    result["objects"] = scene_objects(band, pd.Timestamp(result["epoch"]), [object_id, partner])
     result["headline"] = headline(result)
     out.mkdir(parents=True, exist_ok=True)
     (out / "result.json").write_text(json.dumps(result, indent=1, allow_nan=False))
