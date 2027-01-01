@@ -1,4 +1,4 @@
-"""Fixed study periods for real runs (PROPOSED, awaiting founder approval).
+"""Fixed study periods for real runs (PROPOSED, awaiting owner approval).
 
 See docs/calibration_plan.md. Demo runs do not use these.
 """

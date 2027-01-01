@@ -1,6 +1,6 @@
 # Sampling frame and proposed history sample
 
-Status: proposed, awaiting the founder. Nothing has been submitted or downloaded.
+Status: proposed, awaiting the owner. Nothing has been submitted or downloaded.
 
 ## What the archived files can support
 The frame is every object in the five checksum-matched files whose latest element set has mean
@@ -62,6 +62,3 @@ CelesTrak-derived lists is unconfirmed. SHA-256:
     32297ee457c40639a29a892271efefa28fd56209f112f454f519b415e6f06c62  representative_ids_1.txt
     dee9a00f4b6274f34e8e7a779fa7622c632aca4025ab7017266d14d8a75ea10a  representative_ids_2.txt
     88fb23803def95d186c494be566ef741b1f1b2ceed236f72b6a1e0a56b56f77a  targeted_ids.txt
-
-The older `history_ids_1.txt` and `history_ids_2.txt` (200 closest objects) are superseded. They
-were committed earlier and are left in place for the founder to decide.
