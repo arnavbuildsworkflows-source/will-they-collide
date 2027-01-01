@@ -5,12 +5,22 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: will-they-collide
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: will-they-collide
+      # riskcore lives in the sibling repository and is installed from ../diversification-fails.
+      # While that repository is private, add a read-only token as the secret RISKCORE_READ_TOKEN.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/diversification-fails
+          path: diversification-fails
+          token: ${{ secrets.RISKCORE_READ_TOKEN || github.token }}
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      # riskcore is a sibling path dependency until a release tag exists (decision D02).
-      # This job cannot resolve it on GitHub before that pin is made.
       - run: uv sync --locked
       - run: uv run pytest -q
